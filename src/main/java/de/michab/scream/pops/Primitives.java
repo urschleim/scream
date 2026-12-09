@@ -594,6 +594,21 @@ public class Primitives
     {
         return () -> FirstClassObject.evaluate( o, e, c );
     }
+    /**
+     * Evaluate an object.
+     *
+     * @param e The environment for evaluation.
+     * @param o The object to evaluate.
+     * @param c The continuation receiving the result.
+     * @return The thunk.
+     */
+    public static Thunk _eval2(
+            EvalCtx ctx,
+            FirstClassObject o,
+            Cont<EvalCtx> c )
+    {
+        return () -> FirstClassObject.ctEvalS( ctx.setValue(o), c );
+    }
 
     /**
      * Shortcut or.

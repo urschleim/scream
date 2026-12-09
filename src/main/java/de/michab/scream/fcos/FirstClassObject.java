@@ -87,6 +87,7 @@ public abstract class FirstClassObject
      * @return A thunk.
      * @throws RuntimeX In case the evaluation failed.
      */
+    @Deprecated
     public static Thunk evaluate(
             FirstClassObject fco,
             Environment env,
@@ -109,6 +110,7 @@ public abstract class FirstClassObject
      * @return The thunk.
      * @throws RuntimeX In case the evaluation failed.
      */
+    @Deprecated
     protected Thunk evaluate(
         Environment e,
         Cont<FirstClassObject> c )

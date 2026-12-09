@@ -39,6 +39,7 @@ import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.frontend.SchemeParser;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Exceptions_6_11;
 import de.michab.scream.pops.PrimitiveProcedures;
 import de.michab.scream.pops.Primitives;
@@ -62,6 +63,7 @@ import de.michab.scream.pops.SyntaxTime;
 import de.michab.scream.util.Continuation;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Continuation.ToStackOp;
 import de.michab.scream.util.LoadContext;
 import de.michab.scream.util.Scut;
 
@@ -79,6 +81,8 @@ public final class ScreamEvaluator implements ScriptEngine
      * The continuation processor.
      */
     private final Continuation<FirstClassObject> _continuation =
+            new Continuation<>();
+    private final Continuation<EvalCtx> _continuation2 =
             new Continuation<>();
 
     /**
@@ -216,7 +220,7 @@ public final class ScreamEvaluator implements ScriptEngine
      */
     public Environment getSchemeReport()
     {
-        return _interaction;
+        return _schemeReport;
     }
 
     /**
@@ -229,13 +233,21 @@ public final class ScreamEvaluator implements ScriptEngine
      */
     private FirstClassObject evalFco(Reader reader) throws RuntimeX
     {
-        REGS.CENV( _interaction );
-
         return evalImpl(
                 _interaction,
                 new SchemeParser(
                         reader,
                         "ScreamEvaluator.evalFco(...)" )::getExpression );
+    }
+    private FirstClassObject evalFco2(Reader reader) throws RuntimeX
+    {
+        EvalCtx evalContext = new EvalCtx( _interaction );
+
+        return evalImpl2(
+                evalContext,
+                new SchemeParser(
+                        reader,
+                        "ScreamEvaluator.evalFco(...)" )::getExpression ).getValue();
     }
 
     /**
@@ -267,6 +279,22 @@ public final class ScreamEvaluator implements ScriptEngine
                 newExpression,
                 fco -> _thunked_evalImpl_( e, s, fco, c ) );
     }
+    private static Thunk evalImpl_2(
+            EvalCtx ctx,
+            SupplierX<FirstClassObject,RuntimeX> s,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
+        final var newExpression = s.get();
+
+        if ( newExpression == Port.EOF )
+            return c.accept( ctx );
+
+        return Primitives._eval2(
+                ctx,
+                newExpression,
+                result -> () -> evalImpl_2( result, s, c ) );
+    }
 
     private static Thunk _thunked_evalImpl_(
             Environment e,
@@ -289,9 +317,23 @@ public final class ScreamEvaluator implements ScriptEngine
                 Cons.NIL,
                 c );
     }
+    private static Thunk evalImpl2(
+            EvalCtx ctx,
+            SupplierX<FirstClassObject,RuntimeX> s,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
+        return evalImpl_2(
+                ctx.setValue( Cons.NIL ),
+                s,
+                c );
+    }
 
     // Check if this is a good position.
+    @Deprecated
     public static ThreadLocal<Continuation<FirstClassObject>> CONT =
+            new ThreadLocal<>();
+    public static ThreadLocal<Continuation<EvalCtx>> CONT2 =
             new ThreadLocal<>();
 
     private FirstClassObject evalImpl(
@@ -302,9 +344,31 @@ public final class ScreamEvaluator implements ScriptEngine
         // Makes the continuation available in the interpreter.
         CONT.set( _continuation );
 
+        return toStack( _continuation, c -> evalImpl( env, spl, c ) );
+    }
+    private EvalCtx evalImpl2(
+            EvalCtx ctx,
+            SupplierX<FirstClassObject,RuntimeX> spl )
+                    throws RuntimeX
+    {
+        // Makes the continuation available in the interpreter.
+        CONT2.set( _continuation2 );
+
+        return toStack( _continuation2, c -> evalImpl2( ctx, spl, c ) );
+    }
+
+    /**
+     * Runs the passed operation on the continuation, wrapping unexpected
+     * non-scheme exceptions into an internal error.
+     */
+    private static <T> T toStack(
+            Continuation<T> continuation,
+            ToStackOp<T> op )
+                    throws RuntimeX
+    {
         try
         {
-            return _continuation.toStack( c -> evalImpl( env, spl, c ) );
+            return continuation.toStack( op );
         }
         catch ( RuntimeX rx )
         {
@@ -591,7 +655,7 @@ public final class ScreamEvaluator implements ScriptEngine
             LOG.log(
                     Level.SEVERE,
                     "Init threw exception.",
-                    e.getCause() );
+                    e );
             throw new InternalError( e );
         }
 
@@ -752,7 +816,7 @@ public final class ScreamEvaluator implements ScriptEngine
         if ( null == context.getReader() )
             context.setReader( Reader.nullReader() );
         if ( null == context.getWriter() )
-            context.setErrorWriter( Writer.nullWriter() );
+            context.setWriter( Writer.nullWriter() );
 
         _context.clear();
         _context.push( context );

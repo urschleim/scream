@@ -1,10 +1,11 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 2022-2024 Michael G. Binz
+ * Copyright © 2022-2026 Michael G. Binz
  */
 package de.michab.scream.pops;
 
+import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
 import de.michab.scream.fcos.FirstClassObject;
 
@@ -22,9 +23,15 @@ public final class EvalCtx
     private FirstClassObject fco;
     private Environment env;
 
+    @Deprecated
     public EvalCtx( FirstClassObject value, Environment env )
     {
         this.fco = value;
+        this.env = env;
+    }
+    public EvalCtx( Environment env )
+    {
+        this.fco = Cons.NIL;
         this.env = env;
     }
 

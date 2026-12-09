@@ -10,6 +10,7 @@ import de.michab.scream.fcos.Environment;
 /**
  * Represents the per-thread interpreter registers.
  */
+@Deprecated
 public class REGS
 {
     private final static ThreadLocal<Environment> _CENV =
