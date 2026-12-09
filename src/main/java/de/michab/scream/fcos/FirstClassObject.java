@@ -430,7 +430,7 @@ public abstract class FirstClassObject
         throws RuntimeX
     {
         return new Lambda(
-                (e,c) -> Primitives._quote(
+                (Environment e, Cont<FirstClassObject> c) -> Primitives._quote(
                         this,
                         c ),
                 this.toString() );

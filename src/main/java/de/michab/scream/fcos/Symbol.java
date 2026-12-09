@@ -8,6 +8,7 @@ package de.michab.scream.fcos;
 import org.smack.util.collections.WeakMapWithProducer;
 
 import de.michab.scream.pops.Primitives;
+import de.michab.scream.util.Continuation.Cont;
 
 /**
  * Represents the Scheme symbol type.
@@ -61,7 +62,7 @@ extends FirstClassObject
     protected Lambda _compile()
     {
         return new Lambda(
-                (e,c) ->
+                (Environment e, Cont<FirstClassObject> c) ->
                     Primitives._resolve( e, this, c ),
                 "resolve " + toString() );
     }
