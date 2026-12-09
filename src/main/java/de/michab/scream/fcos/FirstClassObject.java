@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2023 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
@@ -9,6 +9,7 @@ import java.util.Objects;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -29,6 +30,52 @@ public abstract class FirstClassObject
      * Non-modifiable objects are by default constant.
      */
     private boolean _isConstant;
+
+    /**
+     * Evaluates the passed scheme object and returns the result.  Handles a NIL
+     * object to evaluate.
+     *
+     * @param fco The FirstClassObject to evaluate.
+     * @param env The environment for the evaluation.
+     * @param c The target continuation.
+     * @return A thunk.
+     * @throws RuntimeX In case the evaluation failed.
+     */
+    public static Thunk ctEvalS(
+        EvalCtx e,
+        Cont<EvalCtx> c )
+        throws RuntimeX
+    {
+        var fco = e.getValue();
+
+        if ( fco == Cons.NIL )
+            return c.accept( e );
+
+        return fco.ctEval( e , c );
+    }
+
+    /**
+     * Evaluate this scheme object and return the result.  This default version
+     * just evaluates to itself.  This must only be called if it is ensured that
+     * the target object is not null.  If in doubt call FCO.evaluate( FCO, FCO ).
+     *
+     * @param e The environment used to evaluate the object.
+     * @param c The continuation that receives the evaluation result
+     * @return The thunk.
+     * @throws RuntimeX In case the evaluation failed.
+     */
+    protected Thunk ctEval(
+        EvalCtx e,
+        Cont<EvalCtx> result )
+    {
+        e.setValue(this);
+
+        return  () -> {
+            if ( _compiled == null )
+                _compiled = _compile();
+            return _compiled.ctEval( e, result );
+        };
+    }
 
     /**
      * Evaluates the passed scheme object and returns the result.  Handles a NIL
