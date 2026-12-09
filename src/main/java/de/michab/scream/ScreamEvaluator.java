@@ -132,7 +132,7 @@ public final class ScreamEvaluator implements ScriptEngine
     /**
      * Create a SchemeEvaluator.
      *
-     * @param tle An environment used for evaluating the incoming expressions.
+     * @param interpreter The factory creating this evaluator.
      */
     ScreamEvaluator(
             Scream interpreter )
@@ -152,8 +152,8 @@ public final class ScreamEvaluator implements ScriptEngine
 
         // Load extensions defined in scheme source files.
         addExtensions(
-        		_schemeReport,
-        		schemeExtensions );
+                _schemeReport,
+                schemeExtensions );
         FirstClassObject.setConstant(
                 _schemeReport );
         _interaction = _schemeReport.extend(
@@ -247,7 +247,7 @@ public final class ScreamEvaluator implements ScriptEngine
                 evalContext,
                 new SchemeParser(
                         reader,
-                        "ScreamEvaluator.evalFco(...)" )::getExpression ).getValue();
+                        "ScreamEvaluator.evalFco2(...)" )::getExpression ).getValue();
     }
 
     /**
@@ -329,11 +329,14 @@ public final class ScreamEvaluator implements ScriptEngine
                 c );
     }
 
-    // Check if this is a good position.
+    /**
+     * The continuations of the evaluation currently running on this thread,
+     * for use by the interpreter's primitives.
+     */
     @Deprecated
-    public static ThreadLocal<Continuation<FirstClassObject>> CONT =
+    public static final ThreadLocal<Continuation<FirstClassObject>> CONT =
             new ThreadLocal<>();
-    public static ThreadLocal<Continuation<EvalCtx>> CONT2 =
+    public static final ThreadLocal<Continuation<EvalCtx>> CONT2 =
             new ThreadLocal<>();
 
     private FirstClassObject evalImpl(
@@ -564,7 +567,7 @@ public final class ScreamEvaluator implements ScriptEngine
 
             return _x_apply(
                     SchemeString.class,
-                    s -> { return load( s, e ); },
+                    s -> load( s, e ),
                     e,
                     args,
                     c );
@@ -574,7 +577,7 @@ public final class ScreamEvaluator implements ScriptEngine
     /**
      * {@code (eval exp-or-def environment-specifier)}
      * <p>
-     * {code r7rs 6.1.2 p55} eval library procedure
+     * {@code r7rs 6.1.2 p55} eval library procedure
      */
     static private Procedure evalProcedure( Environment e )
     {
@@ -613,9 +616,8 @@ public final class ScreamEvaluator implements ScriptEngine
             checkArgumentCount( 1, args );
 
             // (2) Evaluates the quoted expression.
-            Cont<FirstClassObject> second = fco -> {
-                return Primitives._eval( e, fco, c );
-            };
+            Cont<FirstClassObject> second =
+                    fco -> Primitives._eval( e, fco, c );
 
             // (1) Evaluate the quote expression.
             return Primitives._eval( e, args.getCar(), second );
@@ -717,15 +719,7 @@ public final class ScreamEvaluator implements ScriptEngine
     @Override
     public Object eval(String script, ScriptContext context) throws ScriptException
     {
-        try
-        {
-            _context.push( context );
-            return eval( script );
-        }
-        finally
-        {
-            _context.pop();
-        }
+        return eval( new StringReader( script ), context );
     }
 
     @Override
