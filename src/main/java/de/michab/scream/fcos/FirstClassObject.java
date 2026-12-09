@@ -426,13 +426,21 @@ public abstract class FirstClassObject
         return _isConstant;
     }
 
+    /**
+     * Compile this {@code FirstClassObject} into a {@code Compiled}
+     * representation.  The default implementation returns a compiled
+     * representation quoting this object.
+     *
+     * @return The compiled representation.
+     * @throws RuntimeX If compilation fails.
+     */
     protected Compiled _compile()
         throws RuntimeX
     {
         return new Compiled(
                 (Environment e, Cont<FirstClassObject> c) -> Primitives._quote(
                         this,
-                        c ),
+                    c ),
                 this.toString() );
     }
 

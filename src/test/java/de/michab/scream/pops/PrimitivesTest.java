@@ -6,6 +6,7 @@
 package de.michab.scream.pops;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -16,8 +17,10 @@ import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
+import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Int;
 import de.michab.scream.fcos.Symbol;
+import de.michab.scream.util.Continuation;
 import de.michab.scream.util.Scut;
 
 
@@ -122,7 +125,132 @@ public class PrimitivesTest extends ScreamBaseTest
                                 falseResult -> Primitives._quote( s("error"), cont ) ) ) );
     }
 
+    private FirstClassObject _if2( Environment env, FirstClassObject test )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._if2(
+                        ctx,
+                        test,
+                        trueResult -> cont.accept( trueResult ),
+                        falseResult -> cont.accept( falseResult.setValue( s("false") ) ) ) );
+
+        // Ensure proper context propagation.
+        assertSame(ctx, result);
+
+        return result.getValue();
+    }
+
     @Test
+    public void _if2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        assertEqualq( bTrue, _if2( env, bTrue ) );
+        assertEqualq( Cons.NIL, _if2( env, Cons.NIL ) );
+        assertEqualq( i313, _if2( env, i313 ) );
+        env.define( s313, s313 );
+        assertEqualq( s313, _if2( env, s313 ) );
+
+        // Only #F is false.
+        assertEqualq( s("false"), _if2( env, bFalse ) );
+    }
+
+    private FirstClassObject _and2( Environment env, String expressions )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._and2(
+                        ctx,
+                        Scut.as( Cons.class, parse( expressions ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _and2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(5) );
+
+        // No expressions is true.
+        assertEqualq( bTrue, _and2( env, "()" ) );
+        assertEqualq( bTrue, _and2( env, "(#t)" ) );
+        // Result is the value of the last expression.
+        assertEqualq( i(3), _and2( env, "(1 2 3)" ) );
+        assertEqualq( i(5), _and2( env, "(1 a)" ) );
+
+        // Only #F is false.
+        assertEqualq( bFalse, _and2( env, "(#f)" ) );
+        assertEqualq( bFalse, _and2( env, "(1 #f 3)" ) );
+        // Short circuit: The unbound symbol must not be evaluated.
+        assertEqualq( bFalse, _and2( env, "(#f unbound)" ) );
+    }
+
+    private FirstClassObject _assign2(
+            Environment env,
+            Symbol symbol,
+            FirstClassObject value )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._assign2(
+                        ctx,
+                        symbol,
+                        value,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _assign2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(1) );
+
+        // The continuation receives the assigned value.
+        assertEqualq( i313, _assign2( env, s("a"), i313 ) );
+        assertEqualq( i313, env.get( s("a") ) );
+
+        // Assignment modifies the binding in the parent environment.
+        var child = env.extend( "child" );
+        assertEqualq( i(2), _assign2( child, s("a"), i(2) ) );
+        assertEqualq( i(2), env.get( s("a") ) );
+    }
+
+    @Test
+    public void _assign2_unbound() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _assign2( env, s("unbound"), i313 ) );
+
+        assertEquals( Code.SYMBOL_NOT_ASSIGNABLE, rx.getCode() );
+    }
+
+    @Test
+    @Deprecated
     public void _if_false() throws Exception
     {
         Environment env =

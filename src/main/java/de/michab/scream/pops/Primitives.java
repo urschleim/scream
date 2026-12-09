@@ -53,6 +53,7 @@ public class Primitives
      * @param falseBranch Taken if test evaluates to false.
      * @return A thunk.
      */
+@Deprecated
     public static Thunk _if(
             Environment e,
             FirstClassObject test,
@@ -68,6 +69,23 @@ public class Primitives
             };
 
             return FirstClassObject.evaluate( test, e, branch );
+        };
+    }
+    public static Thunk _if2(
+            EvalCtx ctx,
+            FirstClassObject test,
+            Cont<EvalCtx> trueBranch,
+            Cont<EvalCtx> falseBranch )
+    {
+        return () -> {
+            Cont<EvalCtx> branch = testResult ->
+            {
+                return Bool.isTrue( testResult.getValue() ) ?
+                        trueBranch.accept( testResult ) :
+                        falseBranch.accept( testResult );
+            };
+
+            return FirstClassObject.ctEvalS( ctx.setValue(test), branch );
         };
     }
 
@@ -103,6 +121,29 @@ public class Primitives
                 expressions.getCar(),
                 next );
     }
+    private static Thunk _and2(
+            EvalCtx e,
+            Cons expressions,
+            EvalCtx previousResult,
+            Cont<EvalCtx> c )
+    {
+        if ( expressions == Cons.NIL )
+            return () -> c.accept( previousResult );
+        if ( ! Bool.isTrue( previousResult.getValue() ) )
+            return () -> c.accept( previousResult );
+
+        Cont<EvalCtx> next =
+                fco -> _and2(
+                        e,
+                        (Cons)expressions.getCdr(),
+                        fco,
+                        c);
+
+        return Primitives._eval2(
+                e,
+                expressions.getCar(),
+                next );
+    }
 
     /**
      * Shortcut and.
@@ -112,6 +153,7 @@ public class Primitives
      * @param c The continuation.
      * @return A thunk.
      */
+    @Deprecated
     public static Thunk _and(
             Environment e,
             Cons expressions,
@@ -121,6 +163,17 @@ public class Primitives
                 e,
                 expressions,
                 Bool.T,
+                c );
+    }
+    public static Thunk _and2(
+            EvalCtx e,
+            Cons expressions,
+            Cont<EvalCtx> c )
+    {
+        return _and2(
+                e,
+                expressions,
+                e.setValue( Bool.T ),
                 c );
     }
 
@@ -134,6 +187,7 @@ public class Primitives
      * @return A thunk.
      * @see #_define(Environment, Symbol, FirstClassObject, Cont)
      */
+    @Deprecated
     public static Thunk _assign(
             Environment e,
             Symbol symbol,
@@ -143,6 +197,29 @@ public class Primitives
         return () -> {
             e.assign( symbol, value );
             return c.accept( value );
+        };
+    }
+
+    /**
+     * Assign an existing value.
+     *
+     * @param ctx The evaluation context containing the environment and the
+     * value to be assigned.  The value is not evaluated, but assigned as-is.
+     * @param symbol The symbol to set.
+     * @param result A continuation receiving the assigned value. This is
+     * the unmodified evaluation context.
+     * @return A thunk.
+     * @see #_define(Environment, Symbol, FirstClassObject, Cont)
+     */
+    public static Thunk _assign2(
+            EvalCtx ctx,
+            Symbol symbol,
+            FirstClassObject value,
+            Cont<EvalCtx> result )
+    {
+        return () -> {
+            ctx.getEnvironment().assign( symbol, value );
+            return result.accept( ctx.setValue( value ) );
         };
     }
 
