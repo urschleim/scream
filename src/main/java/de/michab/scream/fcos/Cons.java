@@ -15,7 +15,7 @@ import org.smack.util.Holder;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.fcos.Lambda.L;
+import de.michab.scream.fcos.Compiled.L;
 import de.michab.scream.util.ConsToString;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -445,7 +445,7 @@ public class Cons
     }
 
     @Override
-    protected Lambda _compile(  ) throws RuntimeX
+    protected Compiled _compile(  ) throws RuntimeX
     {
         if ( ! isProperList() )
             throw Raise.mExpectedProperList();
@@ -460,7 +460,7 @@ public class Cons
                     op -> _thunked_performInvocation( e, op, cdr, c ) );
         };
 
-        return new Lambda( l, this.toString()  );
+        return new Compiled( l, this.toString()  );
     }
 
     /**

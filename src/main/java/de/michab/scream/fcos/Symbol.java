@@ -59,9 +59,9 @@ extends FirstClassObject
     }
 
     @Override
-    protected Lambda _compile()
+    protected Compiled _compile()
     {
-        return new Lambda(
+        return new Compiled(
                 (Environment e, Cont<FirstClassObject> c) ->
                     Primitives._resolve( e, this, c ),
                 "resolve " + toString() );

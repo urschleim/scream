@@ -412,7 +412,7 @@ extends FirstClassObject
      * @return
      * @throws RuntimeX
      */
-    protected final Lambda _compile( Environment env, Cons args ) throws RuntimeX
+    protected final Compiled _compile( Environment env, Cons args ) throws RuntimeX
     {
         // See #160
         throw Raise.mInternalError( getClass() );

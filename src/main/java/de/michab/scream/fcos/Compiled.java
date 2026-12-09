@@ -11,11 +11,11 @@ import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 
 /**
- * A lambda encapsulation for an fco.
+ * The result of a compile-call.
  *
  * @author micbinz
  */
-public class Lambda extends FirstClassObject
+public class Compiled extends FirstClassObject
 {
     @Deprecated
     @FunctionalInterface
@@ -50,27 +50,27 @@ public class Lambda extends FirstClassObject
     private Cons _info;
 
     @Deprecated
-    public Lambda( L l, String name )
+    public Compiled( L l, String name )
     {
         _l = wrap(l);
         _name = name;
     }
-    public Lambda( L2 l, String name )
+    public Compiled( L2 l, String name )
     {
         _l = l;
         _name = name;
     }
     @Deprecated
-    public Lambda( L l, Symbol name )
+    public Compiled( L l, Symbol name )
     {
         this( l, name.toString() );
     }
     @Deprecated
-    public Lambda( L l )
+    public Compiled( L l )
     {
         this( l, "anonymous" );
     }
-    public Lambda( L2 l )
+    public Compiled( L2 l )
     {
         this( l, "anonymous" );
     }
@@ -101,7 +101,7 @@ public class Lambda extends FirstClassObject
                 _info );
     }
 
-    public Lambda setInfo( Cons c )
+    public Compiled setInfo( Cons c )
     {
         _info = c;
         return this;

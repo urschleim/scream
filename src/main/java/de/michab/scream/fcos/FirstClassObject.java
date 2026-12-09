@@ -426,17 +426,17 @@ public abstract class FirstClassObject
         return _isConstant;
     }
 
-    protected Lambda _compile()
+    protected Compiled _compile()
         throws RuntimeX
     {
-        return new Lambda(
+        return new Compiled(
                 (Environment e, Cont<FirstClassObject> c) -> Primitives._quote(
                         this,
                         c ),
                 this.toString() );
     }
 
-    private Lambda _compiled;
+    private Compiled _compiled;
 
     private static int _s_id = 0;
 
