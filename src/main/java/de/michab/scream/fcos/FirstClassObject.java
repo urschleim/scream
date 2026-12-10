@@ -10,7 +10,6 @@ import java.util.Objects;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 
@@ -438,9 +437,8 @@ public abstract class FirstClassObject
         throws RuntimeX
     {
         return new Compiled(
-                (Environment e, Cont<FirstClassObject> c) -> Primitives._quote(
-                        this,
-                    c ),
+                (EvalCtx ctx, Cont<EvalCtx> c) -> c.accept(
+                        ctx.setValue( this ) ),
                 this.toString() );
     }
 

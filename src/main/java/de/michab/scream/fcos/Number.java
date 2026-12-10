@@ -194,11 +194,12 @@ public abstract class Number
             Cons list,
             long listLength,
             Cont<FirstClassObject> c )
+            throws RuntimeX
     {
         var zero = Int.createObject( 0 );
 
         if ( listLength == 0 )
-            return () -> Primitives._quote( zero, c );
+            return c.accept( zero );
 
         return () -> _add(
                 e,
@@ -285,7 +286,7 @@ public abstract class Number
         var one = Int.createObject( 1 );
 
         if ( listLength == 0 )
-            return () -> Primitives._quote( one, c );
+            return c.accept( one );
 
         return () -> _multiply(
                 e,

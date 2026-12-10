@@ -125,24 +125,24 @@ public class PrimitivesTest extends ScreamBaseTest
                         cont -> Primitives._if(
                                 env,
                                 bTrue,
-                                trueResult -> Primitives._quote( trueResult, cont ),
-                                falseResult -> Primitives._quote( s("error"), cont ) ) ) );
+                                trueResult -> cont.accept( trueResult ),
+                                falseResult -> cont.accept( s("error") ) ) ) );
         assertEqualq(
                 Cons.NIL,
                 cont().toStack(
                         cont -> Primitives._if(
                                 env,
                                 Cons.NIL,
-                                trueResult -> Primitives._quote( trueResult, cont ),
-                                falseResult -> Primitives._quote( s("error"), cont ) ) ) );
+                                trueResult -> cont.accept( trueResult ),
+                                falseResult -> cont.accept( s("error") ) ) ) );
         assertEqualq(
                 i313,
                 cont().toStack(
                         cont -> Primitives._if(
                                 env,
                                 i313,
-                                trueResult -> Primitives._quote( trueResult, cont ),
-                                falseResult -> Primitives._quote( s("error"), cont ) ) ) );
+                                trueResult -> cont.accept( trueResult ),
+                                falseResult -> cont.accept( s("error") ) ) ) );
         env.define( s313, s313 );
         assertEqualq(
                 s313,
@@ -150,8 +150,8 @@ public class PrimitivesTest extends ScreamBaseTest
                         cont -> Primitives._if(
                                 env,
                                 s313,
-                                trueResult -> Primitives._quote( trueResult, cont ),
-                                falseResult -> Primitives._quote( s("error"), cont ) ) ) );
+                                trueResult -> cont.accept( trueResult ),
+                                falseResult -> cont.accept( s("error") ) ) ) );
     }
 
     private FirstClassObject _eval2( Environment env, FirstClassObject fco )
@@ -197,19 +197,6 @@ public class PrimitivesTest extends ScreamBaseTest
                         () -> _eval2( env, s("unbound") ) );
 
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
-    }
-
-    @Test
-    public void _quote2() throws Exception
-    {
-        var ctx = new EvalCtx( makeEnvironment() ).setValue( i313 );
-
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._quote2( ctx, cont ) );
-
-        // The context is passed on unchanged.
-        assertSame( ctx, result );
-        assertEqualq( i313, result.getValue() );
     }
 
     private FirstClassObject _if2( Environment env, FirstClassObject test )
@@ -497,8 +484,8 @@ public class PrimitivesTest extends ScreamBaseTest
                 cont -> Primitives._if(
                         env,
                         bFalse,
-                        trueResult -> Primitives._quote( s("error"), cont ),
-                        falseResult -> Primitives._quote( falseResult, cont ) ) );
+                        trueResult -> cont.accept( s("error") ),
+                        falseResult -> cont.accept( falseResult ) ) );
 
         assertEquals( bFalse, result );
     }

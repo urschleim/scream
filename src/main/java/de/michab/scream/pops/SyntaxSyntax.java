@@ -63,7 +63,7 @@ public class SyntaxSyntax extends Syntax
                     e,
                     name,
                     value,
-                    ignore -> Primitives._quote( Cons.NIL, c ) );
+                    ignore -> c.accept( Cons.NIL ) );
         };
     }
 

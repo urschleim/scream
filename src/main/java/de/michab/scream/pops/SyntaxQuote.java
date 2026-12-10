@@ -31,11 +31,10 @@ public class SyntaxQuote extends Syntax
     {
         checkArgumentCount( 1, args );
 
-        var quoted = args.getCar();
-
-        return Primitives._quote(
-                        FirstClassObject.setConstant( quoted ),
-                        c );
+        // Quote the result as a constant.
+        return c.accept(
+            FirstClassObject.setConstant(
+                args.getCar() ) );
     }
 
     /**

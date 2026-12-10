@@ -1243,32 +1243,6 @@ public class Primitives
                         _or2( ctx, (Cons)expressions.getCdr(), c ) );
     }
 
-    @Deprecated
-    public static Thunk _quote(
-            FirstClassObject quote,
-            Cont<FirstClassObject> c)
-                    throws RuntimeX
-    {
-        return c.accept( quote );
-    }
-
-    /**
-     * Quote for evaluation contexts.  The quoted value is already contained
-     * in the context, so the context is passed on unchanged.
-     *
-     * @param ctx The evaluation context holding the quoted value.
-     * @param c Receives the unchanged context.
-     * @return A thunk.
-     * @throws RuntimeX Never.
-     */
-    public static Thunk _quote2(
-            EvalCtx ctx,
-            Cont<EvalCtx> c)
-                    throws RuntimeX
-    {
-        return c.accept( ctx );
-    }
-
     /**
      * Resolves the passed symbol in the passed environment and passes
      * the result to it continuation.
