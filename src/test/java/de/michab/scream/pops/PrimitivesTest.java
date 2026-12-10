@@ -6,8 +6,10 @@
 package de.michab.scream.pops;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,8 @@ import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Int;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.util.Continuation;
+import de.michab.scream.util.Continuation.Cont;
+import de.michab.scream.util.Continuation.Thunk;
 import de.michab.scream.util.Scut;
 
 
@@ -220,6 +224,118 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEqualq( bFalse, _and2( env, "(1 #f 3)" ) );
         // Short circuit: The unbound symbol must not be evaluated.
         assertEqualq( bFalse, _and2( env, "(#f unbound)" ) );
+    }
+
+    private FirstClassObject _begin2( Environment env, String expressions )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._begin2(
+                        ctx,
+                        Scut.as( Cons.class, parse( expressions ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _begin2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(5) );
+
+        // No expressions results in the empty list.
+        assertEqualq( Cons.NIL, _begin2( env, "()" ) );
+        // Result is the value of the last expression.
+        assertEqualq( i(1), _begin2( env, "(1)" ) );
+        assertEqualq( i(3), _begin2( env, "(1 2 3)" ) );
+        assertEqualq( i(5), _begin2( env, "(1 a)" ) );
+        assertEqualq( bFalse, _begin2( env, "(1 #f)" ) );
+    }
+
+    @Test
+    public void _begin2_errorCancelsSequence() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        var ctx = new EvalCtx( env );
+
+        // Records whether the probe expression was evaluated.
+        var probeEvaluated = new boolean[]{ false };
+        var probe = new FirstClassObject()
+        {
+            @Override
+            protected Thunk ctEval( EvalCtx e, Cont<EvalCtx> c )
+            {
+                probeEvaluated[0] = true;
+                return () -> c.accept( e.setValue( this ) );
+            }
+        };
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> new Continuation<EvalCtx>().toStack(
+                                cont -> Primitives._begin2(
+                                        ctx,
+                                        Cons.create( s("unbound"), probe ),
+                                        cont ) ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+        // The failing first expression cancels the sequence.
+        assertFalse( probeEvaluated[0] );
+
+        // Sanity check: The probe is evaluated if it is reached.
+        new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._begin2(
+                        ctx,
+                        Cons.create( i(1), probe ),
+                        cont ) );
+        assertTrue( probeEvaluated[0] );
+    }
+
+    private FirstClassObject _or2( Environment env, String expressions )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._or2(
+                        ctx,
+                        Scut.as( Cons.class, parse( expressions ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _or2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(5) );
+
+        // No expressions is false.
+        assertEqualq( bFalse, _or2( env, "()" ) );
+        assertEqualq( bFalse, _or2( env, "(#f)" ) );
+        assertEqualq( bFalse, _or2( env, "(#f #f)" ) );
+        // Result is the value of the first true expression.
+        assertEqualq( bTrue, _or2( env, "(#t)" ) );
+        assertEqualq( i(1), _or2( env, "(1 2 3)" ) );
+        assertEqualq( i(5), _or2( env, "(#f a 3)" ) );
+        assertEqualq( i(3), _or2( env, "(#f #f 3)" ) );
+
+        // Short circuit: The unbound symbol must not be evaluated.
+        assertEqualq( i(1), _or2( env, "(1 unbound)" ) );
     }
 
     private FirstClassObject _assign2(

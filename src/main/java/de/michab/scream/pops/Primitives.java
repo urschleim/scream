@@ -478,10 +478,26 @@ public class Primitives
      *
      * @param e The environment for evaluation.
      * @param body A list of expressions.
-     * @param previousResult The result of the previous expression.
+     * @param previousResult The evaluation context of the previous expression.
      * @param c The continuation receiving the result.
-     * @return The thunk.
+     * @return A thunk.
      */
+    private static Thunk _begin2(
+            EvalCtx ctx,
+            Cons body,
+            EvalCtx previousResult,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
+        if ( body == Cons.NIL )
+            return c.accept( previousResult );
+
+        Cont<EvalCtx> next =
+                (fco) -> _begin2( ctx, (Cons)body.getCdr(), fco, c);
+
+        return Primitives._eval2( ctx, body.getCar(), next );
+    }
+    @Deprecated
     private static Thunk _begin(
             Environment e,
             Cons body,
@@ -506,6 +522,19 @@ public class Primitives
      * @param c The continuation receiving the result.
      * @return A thunk.
      */
+    public static Thunk _begin2(
+            EvalCtx e,
+            Cons body,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
+        return _begin2(
+                e,
+                body,
+                e.setValue( Cons.NIL ),
+                c );
+    }
+    @Deprecated
     public static Thunk _begin(
             Environment e,
             Cons body,
@@ -805,48 +834,49 @@ public class Primitives
      *
      * @param e The environment for evaluation.
      * @param expressions The list of tests.
-     * @param previousResult The value of the previous test.
      * @param c The continuation.
      * @return A thunk.
      */
-    private static Thunk _or(
-            Environment e,
-            Cons expressions,
-            FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
-    {
-        if ( expressions == Cons.NIL )
-            return () -> c.accept( previousResult );
-        if ( Bool.isTrue( previousResult ) )
-            return () -> c.accept( previousResult );
-
-        Cont<FirstClassObject> next =
-                (fco) -> _or( e, (Cons)expressions.getCdr(), fco, c);
-
-        return Primitives._eval(
-                e,
-                expressions.getCar(),
-                next );
-    }
-
-    /**
-     * Shortcut or.
-     *
-     * @param e The environment for evaluation.
-     * @param expressions The list of tests.
-     * @param c The continuation.
-     * @return A thunk.
-     */
+    @Deprecated
     public static Thunk _or(
             Environment e,
             Cons expressions,
             Cont<FirstClassObject> c )
     {
-        return _or(
+        if ( expressions == Cons.NIL )
+            return () -> c.accept( Bool.F );
+
+        return Primitives._eval(
                 e,
-                expressions,
-                Bool.F,
-                c );
+                expressions.getCar(),
+                fco -> Bool.isTrue( fco ) ?
+                        c.accept( fco ) :
+                        _or( e, (Cons)expressions.getCdr(), c ) );
+    }
+
+    /**
+     * Shortcut or.
+     *
+     * @param ctx The evaluation context.
+     * @param expressions The list of tests.
+     * @param c The continuation receiving the context holding the value of
+     * the first true test, or {@code #f}.
+     * @return A thunk.
+     */
+    public static Thunk _or2(
+            EvalCtx ctx,
+            Cons expressions,
+            Cont<EvalCtx> c )
+    {
+        if ( expressions == Cons.NIL )
+            return () -> c.accept( ctx.setValue( Bool.F ) );
+
+        return Primitives._eval2(
+                ctx,
+                expressions.getCar(),
+                result -> Bool.isTrue( result.getValue() ) ?
+                        c.accept( result ) :
+                        _or2( ctx, (Cons)expressions.getCdr(), c ) );
     }
 
     public static Thunk _quote(
