@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 2022-2024 Michael G. Binz
+ * Copyright © 2022-2026 Michael G. Binz
  */
 package de.michab.scream.pops;
 
@@ -53,7 +53,7 @@ public class Primitives
      * @param falseBranch Taken if test evaluates to false.
      * @return A thunk.
      */
-@Deprecated
+    @Deprecated
     public static Thunk _if(
             Environment e,
             FirstClassObject test,
@@ -778,6 +778,7 @@ public class Primitives
      *   ((c d) (init2))
      * )
      */
+    @Deprecated
     public static Thunk _bindValues(
             Environment e,
             Environment extended,
@@ -806,6 +807,57 @@ public class Primitives
                             result,
                             ignored -> _bindValues(
                                     e,
+                                    extended,
+                                    remainingBindings,
+                                    c ) ) );
+        };
+    }
+
+    /**
+     * Performs variable binding for the {@code let-values} syntax.
+     * <pre>
+     * (
+     *   ((a b) (init1))
+     *   ((c d) (init2))
+     * )
+     * </pre>
+     *
+     * @param ctx The evaluation context.  Its environment is used to evaluate
+     * the {@code <init>} expressions.
+     * @param extended The environment receiving the bound values.
+     * @param bindings The list of bindings to process.
+     * @param c A continuation that receives the evaluation context.  Its
+     * environment is set to the extended environment.
+     * @return A thunk.
+     */
+    public static Thunk _bindValues2(
+            EvalCtx ctx,
+            Environment extended,
+            Cons bindings,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( bindings == Cons.NIL )
+                return c.accept( ctx.setEnvironment( extended ) );
+
+            Cons currentBinding =
+                    Scut.as( Cons.class, bindings.getCar());
+            Cons remainingBindings =
+                    Scut.as( Cons.class, bindings.getCdr());
+            Cons values =
+                    Scut.as( Cons.class, currentBinding.listRef(0) );
+            FirstClassObject init =
+                    currentBinding.listRef(1);
+
+            return Primitives._eval2(
+                    ctx,
+                    init,
+                    result -> _defineValues2(
+                            new EvalCtx( extended ),
+                            values,
+                            result.getValue(),
+                            ignored -> _bindValues2(
+                                    ctx,
                                     extended,
                                     remainingBindings,
                                     c ) ) );
@@ -1000,6 +1052,7 @@ public class Primitives
      * @param c Receives the result of the resolution.
      * @return A thunk.
      */
+    @Deprecated
     public static Thunk _resolve(
             Environment e,
             Symbol symbol,
@@ -1008,6 +1061,25 @@ public class Primitives
         return () -> c.accept( e.get( symbol ) );
     }
 
+    /**
+     * Resolves the passed symbol in the environment of the passed evaluation
+     * context and passes the result to its continuation.
+     *
+     * @param ctx The evaluation context.
+     * @param symbol The symbol to resolve.
+     * @param c Receives the context holding the result of the resolution.
+     * @return A thunk.
+     */
+    public static Thunk _resolve2(
+            EvalCtx ctx,
+            Symbol symbol,
+            Cont<EvalCtx> c )
+    {
+        return () -> c.accept(
+                ctx.setValue( ctx.getEnvironment().get( symbol ) ) );
+    }
+
+    @Deprecated
     private static Thunk _evalCons(
             Environment e,
             Cons result,
@@ -1033,6 +1105,31 @@ public class Primitives
                     set );
         };
     }
+    private static Thunk _evalCons2(
+            EvalCtx ctx,
+            Cons result,
+            Cons current,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( Cons.NIL == current )
+                return c.accept( ctx.setValue( Cons.reverse( result ) ) );
+
+            Cons next =
+                    Scut.as( Cons.class, current.getCdr() );
+
+            Cont<EvalCtx> set = evaluated -> _evalCons2(
+                    ctx,
+                    new Cons( evaluated.getValue(), result ),
+                    next,
+                    c );
+
+            return _eval2(
+                    ctx,
+                    current.getCar(),
+                    set );
+        };
+    }
 
     /**
      * Evaluates the elements in the passed list and returns a list with the
@@ -1044,10 +1141,30 @@ public class Primitives
      * the evaluated elements.
      * @return A thunk.
      */
+    @Deprecated
     public static Thunk _evalCons( Environment e, Cons l, Cont<Cons> c )
     {
         return _evalCons(
                 e,
+                Cons.NIL,
+                l,
+                c );
+    }
+
+    /**
+     * Evaluates the elements in the passed list and returns a list with the
+     * evaluation results to the passed continuation.
+     *
+     * @param ctx The evaluation context.
+     * @param l The list to be evaluated.
+     * @param c The continuation receiving the context holding a newly
+     * allocated list with the evaluated elements.
+     * @return A thunk.
+     */
+    public static Thunk _evalCons2( EvalCtx ctx, Cons l, Cont<EvalCtx> c )
+    {
+        return _evalCons2(
+                ctx,
                 Cons.NIL,
                 l,
                 c );

@@ -708,6 +708,179 @@ public class PrimitivesTest extends ScreamBaseTest
                 _do2( iev, "((i 7))", "()", "(#t)", "()" ) );
     }
 
+    private FirstClassObject _resolve2( Environment env, Symbol symbol )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._resolve2(
+                        ctx,
+                        symbol,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _resolve2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i313 );
+
+        assertEqualq( i313, _resolve2( env, s("a") ) );
+
+        // Resolution finds bindings in the parent environment and
+        // prefers the innermost binding.
+        var child = env.extend( "child" );
+        assertEqualq( i313, _resolve2( child, s("a") ) );
+        child.define( s("a"), i(2) );
+        assertEqualq( i(2), _resolve2( child, s("a") ) );
+        assertEqualq( i313, _resolve2( env, s("a") ) );
+    }
+
+    @Test
+    public void _resolve2_unbound() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _resolve2( env, s("unbound") ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
+    private FirstClassObject _evalCons2( Environment env, String expressions )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._evalCons2(
+                        ctx,
+                        Scut.as( Cons.class, parse( expressions ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _evalCons2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(5) );
+
+        // An empty list results in an empty list.
+        assertEqualq( Cons.NIL, _evalCons2( env, "()" ) );
+        // Each element is evaluated and the results are in order.
+        assertEqualq( parse( "(1 2 3)" ), _evalCons2( env, "(1 2 3)" ) );
+        assertEqualq( parse( "(5 1 5)" ), _evalCons2( env, "(a 1 a)" ) );
+    }
+
+    @Test
+    public void _evalCons2_quote() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        // Quoted expressions are evaluated to their datum.
+        assertEqualq( parse( "(a (b))" ), _evalCons2( iev, "('a '(b))" ) );
+    }
+
+    @Test
+    public void _evalCons2_unbound() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _evalCons2( env, "(1 unbound 3)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
+    private EvalCtx _bindValues2(
+            Environment env,
+            Environment extended,
+            String bindings )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._bindValues2(
+                        ctx,
+                        extended,
+                        Scut.as( Cons.class, parse( bindings ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result;
+    }
+
+    @Test
+    public void _bindValues2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("x"), i(5) );
+        var extended = iev.extend( "extended" );
+
+        var result = _bindValues2(
+                iev,
+                extended,
+                "(((a b) '(1 2)) ((c) x) ((d e) '(x 4)))" );
+
+        // The context carries the extended environment.
+        assertSame( extended, result.getEnvironment() );
+        assertEqualq( i(1), extended.get( s("a") ) );
+        assertEqualq( i(2), extended.get( s("b") ) );
+        // The init expressions are evaluated in the original environment.
+        assertEqualq( i(5), extended.get( s("c") ) );
+        assertEqualq( s("x"), extended.get( s("d") ) );
+        assertEqualq( i(4), extended.get( s("e") ) );
+        // Nothing is defined in the original environment.
+        assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
+    }
+
+    @Test
+    public void _bindValues2_empty() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        var result = _bindValues2( iev, extended, "()" );
+
+        assertSame( extended, result.getEnvironment() );
+    }
+
+    @Test
+    public void _bindValues2_wrongNumberOfValues() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _bindValues2( iev, extended, "(((a b) '(1)))" ) );
+
+        assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
+    }
+
     @Test
     @Deprecated
     public void x_map() throws Exception
