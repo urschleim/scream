@@ -1026,6 +1026,7 @@ public class Primitives
                 iteration );
     }
 
+    @Deprecated
     private static Thunk _map(
             Environment env,
             Procedure procedure,
@@ -1053,6 +1054,35 @@ public class Primitives
                     step );
             };
     }
+    private static Thunk _map2(
+            EvalCtx ctx,
+            Procedure procedure,
+            Cons results,
+            Cons remaining,
+            Cont<EvalCtx> result )
+    {
+        return () -> {
+            if ( Cons.NIL == remaining )
+                return result.accept( ctx.setValue( Cons.reverse( results ) ) );
+
+            Cons next = Scut.as( Cons.class, remaining.getCdr() );
+
+            // The procedure does not yet support evaluation contexts, so the
+            // result is received as a plain value.
+            Cont<FirstClassObject> step = r -> {
+                return _map2(
+                        ctx,
+                        procedure,
+                        new Cons( r, results ),
+                        next,
+                        result );
+            };
+
+            return procedure.apply(
+                    new Cons( remaining.getCar() ),
+                    step );
+            };
+    }
 
     /**
      * Maps a single-argument-procedure to each element in the passed list and
@@ -1064,6 +1094,7 @@ public class Primitives
      * @param c Returns a list of the results.
      * @return A thunk.
      */
+    @Deprecated
     public static Thunk _map(
             Environment e,
             Symbol procedure,
@@ -1081,5 +1112,35 @@ public class Primitives
                                 proc,
                                 Cons.NIL,
                                 list, c )   ) );
+    }
+
+    /**
+     * Maps a single-argument-procedure to each element in the passed list and
+     * returns the results for each call in its result list.
+     *
+     * @param ctx The evaluation context used for evaluation.
+     * @param procedure A symbol that must evaluate to a procedure.
+     * @param list A list of argument lists for procedure.
+     * @param c Receives the context holding the list of the results.
+     * @return A thunk.
+     */
+    public static Thunk _map2(
+            EvalCtx ctx,
+            Symbol procedure,
+            Cons list,
+            Cont<EvalCtx> c )
+    {
+        return _eval2(
+                ctx,
+                procedure,
+                evaluated -> _cast(
+                        Procedure.class,
+                        evaluated.getValue(),
+                        proc -> _map2(
+                                ctx,
+                                proc,
+                                Cons.NIL,
+                                list,
+                                c ) ) );
     }
 }

@@ -642,6 +642,7 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    @Deprecated
     public void x_map() throws Exception
     {
         try
@@ -663,5 +664,51 @@ public class PrimitivesTest extends ScreamBaseTest
         {
             fail( e.toString() );
         }
+    }
+
+    private FirstClassObject _map2( Environment env, Symbol procedure, String list )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._map2(
+                        ctx,
+                        procedure,
+                        Scut.as( Cons.class, parse( list ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _map2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        assertEqualq(
+                parse( "(b d f)" ),
+                _map2( iev, s("cadr"), "((a b)(c d)(e f))" ) );
+        // An empty list results in an empty list.
+        assertEqualq(
+                Cons.NIL,
+                _map2( iev, s("cadr"), "()" ) );
+    }
+
+    @Test
+    public void _map2_notAProcedure() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("notAProcedure"), i313 );
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _map2( iev, s("notAProcedure"), "((a b))" ) );
+
+        assertEquals( Code.TYPE_ERROR, rx.getCode() );
     }
 }
