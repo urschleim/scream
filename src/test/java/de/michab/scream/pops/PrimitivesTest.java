@@ -641,6 +641,73 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( 0, env.size() );
     }
 
+    private FirstClassObject _do2(
+            Environment env,
+            String inits,
+            String steps,
+            String test,
+            String commands )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._do2(
+                        ctx,
+                        Scut.as( Cons.class, parse( inits ) ),
+                        Scut.as( Cons.class, parse( steps ) ),
+                        Scut.as( Cons.class, parse( test ) ),
+                        Scut.as( Cons.class, parse( commands ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+        // The loop environment must not leak.
+        assertSame( env, result.getEnvironment() );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _do2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("acc"), i(0) );
+
+        // Loop variable is stepped, the commands accumulate, the result
+        // expression is evaluated after the loop.
+        assertEqualq(
+                i(6),
+                _do2(
+                        iev,
+                        "((i 0))",
+                        "((i (+ i 1)))",
+                        "((= i 4) acc)",
+                        "((set! acc (+ acc i)))" ) );
+        assertEqualq( i(6), iev.get( s("acc") ) );
+
+        // The loop variable is not visible outside.
+        assertThrows(
+                RuntimeX.class,
+                () -> iev.get( s("i") ) );
+    }
+
+    @Test
+    public void _do2_noStepNoCommands() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        // The test is immediately true, the value of the last result
+        // expression is returned.
+        assertEqualq(
+                i(7),
+                _do2( iev, "((i 7))", "()", "(#t i)", "()" ) );
+        // No result expression: The test value is returned.
+        assertEqualq(
+                bTrue,
+                _do2( iev, "((i 7))", "()", "(#t)", "()" ) );
+    }
+
     @Test
     @Deprecated
     public void x_map() throws Exception
