@@ -779,13 +779,13 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
 
-    private FirstClassObject _resolve2( Environment env, Symbol symbol )
+    private FirstClassObject _resolve( Environment env, Symbol symbol )
             throws Exception
     {
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._resolve2(
+                cont -> Primitives._resolve(
                         ctx,
                         symbol,
                         cont ) );
@@ -797,25 +797,25 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
-    public void _resolve2() throws Exception
+    public void _resolve() throws Exception
     {
         Environment env =
                 makeEnvironment();
         env.define( s("a"), i313 );
 
-        assertEqualq( i313, _resolve2( env, s("a") ) );
+        assertEqualq( i313, _resolve( env, s("a") ) );
 
         // Resolution finds bindings in the parent environment and
         // prefers the innermost binding.
         var child = env.extend( "child" );
-        assertEqualq( i313, _resolve2( child, s("a") ) );
+        assertEqualq( i313, _resolve( child, s("a") ) );
         child.define( s("a"), i(2) );
-        assertEqualq( i(2), _resolve2( child, s("a") ) );
-        assertEqualq( i313, _resolve2( env, s("a") ) );
+        assertEqualq( i(2), _resolve( child, s("a") ) );
+        assertEqualq( i313, _resolve( env, s("a") ) );
     }
 
     @Test
-    public void _resolve2_unbound() throws Exception
+    public void _resolve_unbound() throws Exception
     {
         Environment env =
                 makeEnvironment();
@@ -823,7 +823,7 @@ public class PrimitivesTest extends ScreamBaseTest
         RuntimeX rx =
                 assertThrows(
                         RuntimeX.class,
-                        () -> _resolve2( env, s("unbound") ) );
+                        () -> _resolve( env, s("unbound") ) );
 
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }

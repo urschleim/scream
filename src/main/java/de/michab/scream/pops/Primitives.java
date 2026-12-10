@@ -1244,24 +1244,6 @@ public class Primitives
     }
 
     /**
-     * Resolves the passed symbol in the passed environment and passes
-     * the result to it continuation.
-     *
-     * @param e The environment to use.
-     * @param symbol The symbol to resolve.
-     * @param c Receives the result of the resolution.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _resolve(
-            Environment e,
-            Symbol symbol,
-            Cont<FirstClassObject> c )
-    {
-        return () -> c.accept( e.get( symbol ) );
-    }
-
-    /**
      * Resolves the passed symbol in the environment of the passed evaluation
      * context and passes the result to its continuation.
      *
@@ -1270,7 +1252,7 @@ public class Primitives
      * @param c Receives the context holding the result of the resolution.
      * @return A thunk.
      */
-    public static Thunk _resolve2(
+    public static Thunk _resolve(
             EvalCtx ctx,
             Symbol symbol,
             Cont<EvalCtx> c )
