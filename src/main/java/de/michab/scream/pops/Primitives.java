@@ -232,6 +232,7 @@ public class Primitives
      * @param c A continuation receiving the value.
      * @return A thunk.
      */
+    @Deprecated
     public static Thunk _define(
             Environment e,
             Symbol symbol,
@@ -241,6 +242,17 @@ public class Primitives
         return () -> {
             e.define( symbol, value );
             return c.accept( value );
+        };
+    }
+    public static Thunk _define2(
+            EvalCtx ctx,
+            Symbol symbol,
+            FirstClassObject value,
+            Cont<EvalCtx> result )
+    {
+        return () -> {
+            ctx.getEnvironment().define( symbol, value );
+            return result.accept( ctx.setValue( value ) );
         };
     }
 

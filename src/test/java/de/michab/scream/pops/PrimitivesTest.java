@@ -249,6 +249,44 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.SYMBOL_NOT_ASSIGNABLE, rx.getCode() );
     }
 
+    private FirstClassObject _define2(
+            Environment env,
+            Symbol symbol,
+            FirstClassObject value )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._define2(
+                        ctx,
+                        symbol,
+                        value,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _define2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        // The continuation receives the defined value.
+        assertEqualq( i313, _define2( env, s("a"), i313 ) );
+        assertEqualq( i313, env.get( s("a") ) );
+
+        // Definition in a child environment shadows, leaving the parent unchanged.
+        var child = env.extend( "child" );
+        assertEqualq( i(2), _define2( child, s("a"), i(2) ) );
+        assertEqualq( i(2), child.get( s("a") ) );
+        assertEqualq( i313, env.get( s("a") ) );
+    }
+
     @Test
     @Deprecated
     public void _if_false() throws Exception
