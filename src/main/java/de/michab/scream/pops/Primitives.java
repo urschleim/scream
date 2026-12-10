@@ -98,6 +98,7 @@ public class Primitives
      * @param c The continuation.
      * @return A thunk.
      */
+    @Deprecated
     private static Thunk _and(
             Environment e,
             Cons expressions,
@@ -117,29 +118,6 @@ public class Primitives
                         c);
 
         return Primitives._eval(
-                e,
-                expressions.getCar(),
-                next );
-    }
-    private static Thunk _and2(
-            EvalCtx e,
-            Cons expressions,
-            EvalCtx previousResult,
-            Cont<EvalCtx> c )
-    {
-        if ( expressions == Cons.NIL )
-            return () -> c.accept( previousResult );
-        if ( ! Bool.isTrue( previousResult.getValue() ) )
-            return () -> c.accept( previousResult );
-
-        Cont<EvalCtx> next =
-                fco -> _and2(
-                        e,
-                        (Cons)expressions.getCdr(),
-                        fco,
-                        c);
-
-        return Primitives._eval2(
                 e,
                 expressions.getCar(),
                 next );
@@ -165,16 +143,40 @@ public class Primitives
                 Bool.T,
                 c );
     }
+
+    /**
+     * Shortcut and.
+     *
+     * @param ctx The evaluation context.
+     * @param expressions The list of tests.
+     * @param c The continuation receiving the context holding {@code #t}
+     * for an empty list, the value of the first false test, or the value
+     * of the last test.
+     * @return A thunk.
+     */
     public static Thunk _and2(
-            EvalCtx e,
+            EvalCtx ctx,
             Cons expressions,
             Cont<EvalCtx> c )
     {
-        return _and2(
-                e,
-                expressions,
-                e.setValue( Bool.T ),
-                c );
+        if ( expressions == Cons.NIL )
+            return () -> c.accept( ctx.setValue( Bool.T ) );
+
+        var rest = (Cons)expressions.getCdr();
+
+        // The value of the last test is the result.
+        if ( rest == Cons.NIL )
+            return Primitives._eval2(
+                    ctx,
+                    expressions.getCar(),
+                    c );
+
+        return Primitives._eval2(
+                ctx,
+                expressions.getCar(),
+                result -> Bool.isTrue( result.getValue() ) ?
+                        _and2( ctx, rest, c ) :
+                        c.accept( result ) );
     }
 
     /**
@@ -206,8 +208,9 @@ public class Primitives
      * @param ctx The evaluation context containing the environment and the
      * value to be assigned.  The value is not evaluated, but assigned as-is.
      * @param symbol The symbol to set.
+     * @param value The value to assign.
      * @param result A continuation receiving the assigned value. This is
-     * the unmodified evaluation context.
+     * the evaluation context holding the assigned value.
      * @return A thunk.
      * @see #_define(Environment, Symbol, FirstClassObject, Cont)
      */
@@ -244,6 +247,17 @@ public class Primitives
             return c.accept( value );
         };
     }
+
+    /**
+     * Define a new value.
+     *
+     * @param ctx The evaluation context.  Its environment receives the
+     * definition.
+     * @param symbol The symbol to set.
+     * @param value The value.
+     * @param result A continuation receiving the context holding the value.
+     * @return A thunk.
+     */
     public static Thunk _define2(
             EvalCtx ctx,
             Symbol symbol,
@@ -283,6 +297,18 @@ public class Primitives
                     c );
         };
     }
+
+    /**
+     * Binds a list of symbols in the environment of the passed context to
+     * a value.
+     *
+     * @param ctx The evaluation context.  Its environment receives the
+     * bindings.
+     * @param symbols The symbols to bind.
+     * @param value The value to bind.
+     * @param c Receives the context.
+     * @return A thunk.
+     */
     static Thunk _defineSymbols2(
             EvalCtx ctx,
             Cons symbols,
@@ -348,6 +374,19 @@ public class Primitives
                             c ) );
         };
     }
+
+    /**
+     * Defines a list of symbols in the environment of the passed context.
+     *
+     * @param ctx The evaluation context.  Its environment receives the
+     * definitions.
+     * @param symbols The symbols to define.
+     * @param values The values to define.  If the list of values is shorter
+     * than the list of symbols, then the symbols to the end of the list are
+     * defined to {@code Cons.NIL}.
+     * @param c Receives the context.
+     * @return A thunk.
+     */
     static Thunk _defineList2(
             EvalCtx ctx,
             Cons symbols,
@@ -482,21 +521,6 @@ public class Primitives
      * @param c The continuation receiving the result.
      * @return A thunk.
      */
-    private static Thunk _begin2(
-            EvalCtx ctx,
-            Cons body,
-            EvalCtx previousResult,
-            Cont<EvalCtx> c )
-                    throws RuntimeX
-    {
-        if ( body == Cons.NIL )
-            return c.accept( previousResult );
-
-        Cont<EvalCtx> next =
-                (fco) -> _begin2( ctx, (Cons)body.getCdr(), fco, c);
-
-        return Primitives._eval2( ctx, body.getCar(), next );
-    }
     @Deprecated
     private static Thunk _begin(
             Environment e,
@@ -517,22 +541,33 @@ public class Primitives
     /**
      * Evaluate a list of expressions and return the value of the final element.
      *
-     * @param e The environment for evaluation.
+     * @param ctx The evaluation context.
      * @param body A list of expressions.
-     * @param c The continuation receiving the result.
+     * @param c The continuation receiving the context holding the value
+     * of the last expression, or the empty list if there is none.  If the
+     * evaluation of an expression fails, the remaining expressions are not
+     * evaluated.
      * @return A thunk.
      */
     public static Thunk _begin2(
-            EvalCtx e,
+            EvalCtx ctx,
             Cons body,
             Cont<EvalCtx> c )
                     throws RuntimeX
     {
-        return _begin2(
-                e,
-                body,
-                e.setValue( Cons.NIL ),
-                c );
+        if ( body == Cons.NIL )
+            return c.accept( ctx.setValue( Cons.NIL ) );
+
+        var rest = (Cons)body.getCdr();
+
+        // The value of the last expression is the result.
+        if ( rest == Cons.NIL )
+            return Primitives._eval2( ctx, body.getCar(), c );
+
+        return Primitives._eval2(
+                ctx,
+                body.getCar(),
+                ignored -> _begin2( ctx, rest, c ) );
     }
     @Deprecated
     public static Thunk _begin(
@@ -584,6 +619,16 @@ public class Primitives
                     c );
         };
     }
+
+    /**
+     * Last phase of do iteration binding.
+     *
+     * @param ctx The evaluation context.  Its environment receives the
+     * bindings.
+     * @param toBind The bindings to perform.
+     * @param c The continuation receiving the context.
+     * @return A thunk.
+     */
     private static Thunk _bindDoFinish2(
             EvalCtx ctx,
             Cons toBind,
@@ -653,6 +698,19 @@ public class Primitives
                     evalResult );
         };
     }
+
+    /**
+     * Performs the iteration step bindings of a do expression.
+     *
+     * @param ctx The evaluation context.  Its environment is used for the
+     * evaluation and finally receives the results.
+     * @param bindings The list of bindings to process.
+     * Format is like {@code ((<variable1> <init1>) ...)}.
+     * @param temporaryBound A list of (symbol, value) pairs holding
+     * the evaluation results.
+     * @param c A continuation that receives the context.
+     * @return A thunk.
+     */
     private static Thunk _bindDo2(
             EvalCtx ctx,
             Cons bindings,
@@ -730,7 +788,8 @@ public class Primitives
     }
 
     /**
-     * Performs variable binding for the {@code do} syntax.
+     * Performs variable binding for the {@code do}, {@code let} and
+     * {@code letrec} syntax.
      *
      * @param ctx The evaluation context.  Its environment is used to evaluate
      * the {@code <init>} expressions.
@@ -740,6 +799,7 @@ public class Primitives
      * @param c A continuation that receives the evaluation context.  Its
      * environment is set to the extended environment.
      * @return A thunk.
+     * @see #_detach(EvalCtx, Environment)
      */
     private static Thunk _bind2(
             EvalCtx ctx,
@@ -760,16 +820,44 @@ public class Primitives
             return _eval2(
                     ctx,
                     init,
-                    result -> _define2(
-                            new EvalCtx( extended ),
-                            variable,
-                            result.getValue(),
-                            ignored -> _bind2(
-                                    ctx,
-                                    extended,
-                                    next,
-                                    c ) ) );
+                    result -> {
+                        extended.define( variable, result.getValue() );
+                        return _bind2( ctx, extended, next, c );
+                    } );
         };
+    }
+
+    /**
+     * Splits the passed context after a binding phase.  The returned context
+     * is used to evaluate in the extended environment, the passed context
+     * is reset to the original environment.  This ensures that the context
+     * seen by the caller never exposes the extended environment, also in
+     * case of an error.
+     *
+     * @param bound The context returned by the binding phase.
+     * @param original The environment to be restored in the passed context.
+     * @return A new context for the extended environment.
+     * @see #_rejoin(EvalCtx, Cont)
+     */
+    private static EvalCtx _detach( EvalCtx bound, Environment original )
+    {
+        var inner = new EvalCtx( bound.getEnvironment() );
+        bound.setEnvironment( original );
+        return inner;
+    }
+
+    /**
+     * Creates a continuation that passes the result of an evaluation in
+     * a detached context to the caller's context.
+     *
+     * @param ctx The caller's context.
+     * @param c The continuation receiving the caller's context.
+     * @return The continuation.
+     * @see #_detach(EvalCtx, Environment)
+     */
+    private static Cont<EvalCtx> _rejoin( EvalCtx ctx, Cont<EvalCtx> c )
+    {
+        return result -> c.accept( ctx.setValue( result.getValue() ) );
     }
 
     /**
@@ -909,10 +997,10 @@ public class Primitives
 
         // Process the body with the extended environment.
         Cont<EvalCtx> begin =
-                ext -> _begin2(
-                        ext,
+                bound -> _begin2(
+                        _detach( bound, original ),
                         body,
-                        result -> c.accept( result.setEnvironment( original ) ) );
+                        _rejoin( ctx, c ) );
 
         return () -> _bindValues2(
                 ctx,
@@ -976,15 +1064,14 @@ public class Primitives
     {
         var original = ctx.getEnvironment();
 
-        // TODO: This requires an intermediate step that keeps the evaluation results
+        // TODO: This requires an intermediate step im the future
+        // that keeps the evaluation results
         // and *then* creates and updates a new environment.
         Cont<EvalCtx> begin =
-                ext -> {
-                    return _begin2(
-                        ext,
+                bound -> _begin2(
+                        _detach( bound, original ),
                         body,
-                        result -> c.accept( result.setEnvironment( original ) ) );
-                };
+                        _rejoin( ctx, c ) );
 
         return _bind2(
                 ctx,
@@ -1049,14 +1136,16 @@ public class Primitives
             Cons symbols,
             Cont<EvalCtx> c )
     {
-        var original = ctx.getEnvironment();
-        var extended = original.extend( Symbol.createObject( "x_letrec" ) );
+        // The bindings and the body are evaluated in a context of their own.
+        var inner = new EvalCtx(
+                ctx.getEnvironment().extend(
+                        Symbol.createObject( "x_letrec" ) ) );
 
         Cont<EvalCtx> begin =
                 env -> _begin2(
                         env,
                         body,
-                        result -> c.accept( result.setEnvironment( original ) ) );
+                        _rejoin( ctx, c ) );
 
         Cont<EvalCtx> bind =
                 env -> _bind2(
@@ -1066,7 +1155,7 @@ public class Primitives
                         begin );
 
         return _defineSymbols2(
-                ctx.setEnvironment( extended ),
+                inner,
                 symbols,
                 Cons.NIL,
                 bind );
@@ -1164,12 +1253,13 @@ public class Primitives
     }
 
     /**
-     * TODO this is actually doing nothing.  Check if we can remove this method.
+     * Quote for evaluation contexts.  The quoted value is already contained
+     * in the context, so the context is passed on unchanged.
      *
-     * @param ctx
-     * @param c
-     * @return
-     * @throws RuntimeX
+     * @param ctx The evaluation context holding the quoted value.
+     * @param c Receives the unchanged context.
+     * @return A thunk.
+     * @throws RuntimeX Never.
      */
     public static Thunk _quote2(
             EvalCtx ctx,
@@ -1360,6 +1450,17 @@ public class Primitives
                 finish,
                 loopPerform );
     }
+
+    /**
+     * The iteration step of a do syntax.
+     *
+     * @param ctx The evaluation context.
+     * @param test The test and result expressions.
+     * @param steps The variable steps.
+     * @param commands The commands executed in each iteration.
+     * @param c Receives the context holding the result of the do expression.
+     * @return A thunk.
+     */
     private static Thunk _iteration2(
             EvalCtx ctx,
             Cons test,
@@ -1368,12 +1469,13 @@ public class Primitives
             Cont<EvalCtx> c
             )
     {
+        var results = (Cons)test.getCdr();
+
+        // Without result expressions the value of the test is the result.
         Cont<EvalCtx> finish =
-                trueResult -> _begin2(
-                        ctx,
-                        (Cons)test.getCdr(),
-                        trueResult,
-                        c );
+                trueResult -> results == Cons.NIL ?
+                        c.accept( trueResult ) :
+                        _begin2( ctx, results, c );
 
         Cont<EvalCtx> restart =
                 unused -> _iteration2(
@@ -1395,7 +1497,6 @@ public class Primitives
                 falseResult -> _begin2(
                         ctx,
                         commands,
-                        ctx.setValue( Cons.NIL ),
                         loopInit );
         return _if2(
                 ctx,
@@ -1438,7 +1539,8 @@ public class Primitives
      * @param test The test and result expressions.
      * @param commands The commands executed in each iteration.
      * @param c Receives the context holding the result of the do expression.
-     * The environment of the context is the one passed in.
+     * The environment of the context is the one passed in, also if the
+     * evaluation fails.
      * @return A thunk.
      */
     public static Thunk _do2(
@@ -1451,16 +1553,13 @@ public class Primitives
     {
         var original = ctx.getEnvironment();
 
-        Cont<EvalCtx> restore =
-                result -> c.accept( result.setEnvironment( original ) );
-
         Cont<EvalCtx> iteration =
-                ext -> _iteration2(
-                        ext,
+                bound -> _iteration2(
+                        _detach( bound, original ),
                         test,
                         steps,
                         commands,
-                        restore );
+                        _rejoin( ctx, c ) );
 
         return _bind2(
                 ctx,

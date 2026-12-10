@@ -154,6 +154,64 @@ public class PrimitivesTest extends ScreamBaseTest
                                 falseResult -> Primitives._quote( s("error"), cont ) ) ) );
     }
 
+    private FirstClassObject _eval2( Environment env, FirstClassObject fco )
+            throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._eval2(
+                        ctx,
+                        fco,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _eval2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+        env.define( s("a"), i(5) );
+
+        // Self-evaluating objects, the empty list and symbols.
+        assertEqualq( i313, _eval2( env, i313 ) );
+        assertEqualq( bFalse, _eval2( env, bFalse ) );
+        assertEqualq( Cons.NIL, _eval2( env, Cons.NIL ) );
+        assertEqualq( i(5), _eval2( env, s("a") ) );
+    }
+
+    @Test
+    public void _eval2_unbound() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _eval2( env, s("unbound") ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
+    @Test
+    public void _quote2() throws Exception
+    {
+        var ctx = new EvalCtx( makeEnvironment() ).setValue( i313 );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._quote2( ctx, cont ) );
+
+        // The context is passed on unchanged.
+        assertSame( ctx, result );
+        assertEqualq( i313, result.getValue() );
+    }
+
     private FirstClassObject _if2( Environment env, FirstClassObject test )
             throws Exception
     {
@@ -651,19 +709,26 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var ctx = new EvalCtx( env );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._do2(
-                        ctx,
-                        Scut.as( Cons.class, parse( inits ) ),
-                        Scut.as( Cons.class, parse( steps ) ),
-                        Scut.as( Cons.class, parse( test ) ),
-                        Scut.as( Cons.class, parse( commands ) ),
-                        cont ) );
+        EvalCtx result;
+        try
+        {
+            result = new Continuation<EvalCtx>().toStack(
+                    cont -> Primitives._do2(
+                            ctx,
+                            Scut.as( Cons.class, parse( inits ) ),
+                            Scut.as( Cons.class, parse( steps ) ),
+                            Scut.as( Cons.class, parse( test ) ),
+                            Scut.as( Cons.class, parse( commands ) ),
+                            cont ) );
+        }
+        finally
+        {
+            // The loop environment must not leak, also in case of errors.
+            assertSame( env, ctx.getEnvironment() );
+        }
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
-        // The loop environment must not leak.
-        assertSame( env, result.getEnvironment() );
 
         return result.getValue();
     }
@@ -706,6 +771,25 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEqualq(
                 bTrue,
                 _do2( iev, "((i 7))", "()", "(#t)", "()" ) );
+    }
+
+    @Test
+    public void _do2_errorKeepsEnvironment() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        // The helper checks that the environment is unchanged.
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _do2(
+                                iev,
+                                "((i 0))",
+                                "((i (+ i 1)))",
+                                "((= i 2) i)",
+                                "(unbound)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
 
     private FirstClassObject _resolve2( Environment env, Symbol symbol )
@@ -890,18 +974,25 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var ctx = new EvalCtx( env );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._let_values2(
-                        ctx,
-                        extended,
-                        Scut.as( Cons.class, parse( bindings ) ),
-                        Scut.as( Cons.class, parse( body ) ),
-                        cont ) );
+        EvalCtx result;
+        try
+        {
+            result = new Continuation<EvalCtx>().toStack(
+                    cont -> Primitives._let_values2(
+                            ctx,
+                            extended,
+                            Scut.as( Cons.class, parse( bindings ) ),
+                            Scut.as( Cons.class, parse( body ) ),
+                            cont ) );
+        }
+        finally
+        {
+            // The extended environment must not leak, also in case of errors.
+            assertSame( env, ctx.getEnvironment() );
+        }
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
-        // The extended environment must not leak.
-        assertSame( env, result.getEnvironment() );
 
         return result.getValue();
     }
@@ -954,6 +1045,25 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
     }
 
+    @Test
+    public void _let_values2_bodyErrorKeepsEnvironment() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        // The helper checks that the environment is unchanged.
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _let_values2(
+                                iev,
+                                extended,
+                                "(((a) 1))",
+                                "(unbound)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
     private FirstClassObject _let2(
             Environment env,
             Environment extended,
@@ -963,18 +1073,25 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var ctx = new EvalCtx( env );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._let2(
-                        ctx,
-                        extended,
-                        Scut.as( Cons.class, parse( bindings ) ),
-                        Scut.as( Cons.class, parse( body ) ),
-                        cont ) );
+        EvalCtx result;
+        try
+        {
+            result = new Continuation<EvalCtx>().toStack(
+                    cont -> Primitives._let2(
+                            ctx,
+                            extended,
+                            Scut.as( Cons.class, parse( bindings ) ),
+                            Scut.as( Cons.class, parse( body ) ),
+                            cont ) );
+        }
+        finally
+        {
+            // The extended environment must not leak, also in case of errors.
+            assertSame( env, ctx.getEnvironment() );
+        }
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
-        // The extended environment must not leak.
-        assertSame( env, result.getEnvironment() );
 
         return result.getValue();
     }
@@ -1029,6 +1146,21 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
 
+    @Test
+    public void _let2_bodyErrorKeepsEnvironment() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        // The helper checks that the environment is unchanged.
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _let2( iev, extended, "((a 1))", "(unbound)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
     private FirstClassObject _letRec2(
             Environment env,
             String bindings,
@@ -1038,18 +1170,25 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var ctx = new EvalCtx( env );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._letRec2(
-                        ctx,
-                        Scut.as( Cons.class, parse( bindings ) ),
-                        Scut.as( Cons.class, parse( body ) ),
-                        Scut.as( Cons.class, parse( symbols ) ),
-                        cont ) );
+        EvalCtx result;
+        try
+        {
+            result = new Continuation<EvalCtx>().toStack(
+                    cont -> Primitives._letRec2(
+                            ctx,
+                            Scut.as( Cons.class, parse( bindings ) ),
+                            Scut.as( Cons.class, parse( body ) ),
+                            Scut.as( Cons.class, parse( symbols ) ),
+                            cont ) );
+        }
+        finally
+        {
+            // The letrec environment must not leak, also in case of errors.
+            assertSame( env, ctx.getEnvironment() );
+        }
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
-        // The letrec environment must not leak.
-        assertSame( env, result.getEnvironment() );
 
         return result.getValue();
     }
@@ -1103,6 +1242,20 @@ public class PrimitivesTest extends ScreamBaseTest
                 assertThrows(
                         RuntimeX.class,
                         () -> _letRec2( iev, "((a unbound))", "(a)", "(a)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
+    @Test
+    public void _letRec2_bodyErrorKeepsEnvironment() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        // The helper checks that the environment is unchanged.
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _letRec2( iev, "((a 1))", "(unbound)", "(a)" ) );
 
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
