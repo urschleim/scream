@@ -63,6 +63,7 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    @Deprecated
     public void _defineSymbols() throws Exception
     {
         var env = makeEnvironment();
@@ -83,6 +84,30 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    public void _defineSymbols2() throws Exception
+    {
+        var env = makeEnvironment();
+        var ctx = new EvalCtx( env );
+
+        Cons expected = Scut.as( Cons.class, parse( "(a b c d e f)" ) );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._defineSymbols2(
+                        ctx,
+                        expected,
+                        i313,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+        assertEqualq( i313, result.getValue() );
+        for ( var symbol : expected )
+            assertEqualq( i313, env.get( symbol.as( Symbol.class ) ) );
+        assertEquals( expected.length(), env.size() );
+    }
+
+    @Test
+    @Deprecated
     public void _if_true() throws Exception
     {
         Environment env =
@@ -305,6 +330,7 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    @Deprecated
     public void defineList() throws Exception
     {
         Environment e = new Environment( getClass().getSimpleName() );
@@ -325,6 +351,7 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    @Deprecated
     public void defineList_lessValuesThanSymbols() throws Exception
     {
         Environment e = makeEnvironment();
@@ -344,6 +371,7 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
+    @Deprecated
     public void defineList_moreValues() throws Exception
     {
         Environment e =
@@ -361,6 +389,140 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEqualq( e, result );
         assertEqualq( e.get( s("a") ), i(1) );
         assertEqualq( e.get( s("b") ), i(2) );
+    }
+
+    private EvalCtx _defineList2(
+            Environment env,
+            String symbols,
+            String values )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._defineList2(
+                        ctx,
+                        Scut.as( Cons.class, parse( symbols ) ),
+                        Scut.as( Cons.class, parse( values ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result;
+    }
+
+    @Test
+    public void defineList2() throws Exception
+    {
+        Environment e =
+                makeEnvironment();
+
+        var result = _defineList2( e, "(a b c)", "(1 2 3)" );
+
+        assertSame( e, result.getEnvironment() );
+        assertEqualq( i(1), e.get( s("a") ) );
+        assertEqualq( i(2), e.get( s("b") ) );
+        assertEqualq( i(3), e.get( s("c") ) );
+        // The context value is the last defined value.
+        assertEqualq( i(3), result.getValue() );
+    }
+
+    @Test
+    public void defineList2_lessValuesThanSymbols() throws Exception
+    {
+        Environment e =
+                makeEnvironment();
+
+        var result = _defineList2( e, "(a b)", "(1)" );
+
+        assertSame( e, result.getEnvironment() );
+        assertEqualq( i(1), e.get( s("a") ) );
+        assertEqualq( Cons.NIL, e.get( s("b") ) );
+    }
+
+    @Test
+    public void defineList2_moreValues() throws Exception
+    {
+        Environment e =
+                makeEnvironment();
+
+        var result = _defineList2( e, "(a b)", "(1 2 3 4 5)" );
+
+        assertSame( e, result.getEnvironment() );
+        assertEqualq( i(1), e.get( s("a") ) );
+        assertEqualq( i(2), e.get( s("b") ) );
+        assertEquals( 2, e.size() );
+    }
+
+    private EvalCtx _defineValues2(
+            Environment env,
+            String symbols,
+            FirstClassObject values )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._defineValues2(
+                        ctx,
+                        Scut.as( Cons.class, parse( symbols ) ),
+                        values,
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+
+        return result;
+    }
+
+    @Test
+    public void _defineValues2() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        var result = _defineValues2( env, "(a b c)", parse( "(1 2 3)" ) );
+
+        assertEqualq( i(1), env.get( s("a") ) );
+        assertEqualq( i(2), env.get( s("b") ) );
+        assertEqualq( i(3), env.get( s("c") ) );
+        // The result of define-values is constant.
+        assertEqualq( Cons.NIL, result.getValue() );
+    }
+
+    @Test
+    public void _defineValues2_singleValue() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        // A non-list value is treated as a single-element list.
+        var result = _defineValues2( env, "(a)", i313 );
+
+        assertEqualq( i313, env.get( s("a") ) );
+        assertEqualq( Cons.NIL, result.getValue() );
+    }
+
+    @Test
+    public void _defineValues2_wrongNumberOfValues() throws Exception
+    {
+        Environment env =
+                makeEnvironment();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _defineValues2( env, "(a b)", parse( "(1)" ) ) );
+        assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
+
+        rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _defineValues2( env, "(a)", parse( "(1 2)" ) ) );
+        assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
+
+        assertEquals( 0, env.size() );
     }
 
     @Test

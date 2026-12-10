@@ -262,9 +262,10 @@ public class Primitives
      * @param e The environment receiving the bindings.
      * @param symbols The symbols to bind.
      * @param value The value to bind.
-     * @param c The resulting extended environment.
-     * @return The thunk.
+     * @param c The resulting environment.
+     * @return A thunk.
      */
+    @Deprecated
     static Thunk _defineSymbols(
             Environment e,
             Cons symbols,
@@ -277,6 +278,23 @@ public class Primitives
 
             return _defineList(
                     e,
+                    symbols,
+                    circular,
+                    c );
+        };
+    }
+    static Thunk _defineSymbols2(
+            EvalCtx ctx,
+            Cons symbols,
+            FirstClassObject value,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            var circular = new Cons( value, Cons.NIL );
+            circular.setCdr( circular );
+
+            return _defineList2(
+                    ctx,
                     symbols,
                     circular,
                     c );
@@ -296,6 +314,7 @@ public class Primitives
      *
      * @return A thunk.
      */
+    @Deprecated
     static Thunk _defineList(
             Environment e,
             Cons symbols,
@@ -329,6 +348,39 @@ public class Primitives
                             c ) );
         };
     }
+    static Thunk _defineList2(
+            EvalCtx ctx,
+            Cons symbols,
+            Cons values,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( symbols == Cons.NIL )
+                return c.accept( ctx );
+
+            var firstSymbol =
+                    Scut.as( Symbol.class, symbols.getCar() );
+            var firstValue = values == Cons.NIL ?
+                    Cons.NIL:
+                    values.getCar();
+            var restSymbols =
+                    Scut.as( Cons.class, symbols.getCdr() );
+            var restValues =
+                    values == Cons.NIL ?
+                            Cons.NIL :
+                            Scut.as( Cons.class, values.getCdr() );
+
+            return _define2(
+                    ctx,
+                    firstSymbol,
+                    firstValue,
+                    ignored -> _defineList2(
+                            ctx,
+                            restSymbols,
+                            restValues,
+                            c ) );
+        };
+    }
 
     /**
      * Define the values for a multi-value operation.
@@ -341,6 +393,7 @@ public class Primitives
      * @param c Returns Cons.NIL.
      * @return A thunk.
      */
+    @Deprecated
     static public Thunk _defineValues(
             Environment target,
             Cons symbols,
@@ -369,6 +422,54 @@ public class Primitives
                     v_,
                     // Constant result of the define-values procedure.
                     ignored -> c.accept( Cons.NIL ) );
+        };
+    }
+    /**
+     * Define the values for a multi-value operation.
+     *
+     * TODO This has been migrated to EvalCtx without further changes.
+     * It looks as if this could be reworked, the reason for the evalresult parameter
+     * is not clear, as well as the constant Cons.NIL in the result.
+     *
+     * @param target The environment to extend with the definitions.
+     * @param symbols The symbols to be bound.
+     * @param evalResult The evaluated values.  If this is a single fco, it is
+     * placed in a single element list.  If this is already a list it is not changed.
+     * The list length must correspond to the length of {@code symbols}.
+     * @param c Returns Cons.NIL.
+     * @return A thunk.
+     */
+    static public Thunk _defineValues2(
+            EvalCtx ctx,
+            Cons symbols,
+            FirstClassObject evalResult,
+            Cont<EvalCtx> c)
+    {
+        return () -> {
+            // Make a list from the evaluation result.
+            Cons v_ = ! FirstClassObject.is( Cons.class, evalResult ) ?
+                // We received only a single value, transform to a
+                // single-element list.
+                new Cons( evalResult ) :
+                // Was already a list.
+                Scut.as( Cons.class, evalResult );
+
+            var receivedValueCount = v_.length();
+
+            if ( receivedValueCount != symbols.length() )
+                throw Raise.mWrongNumberOfArguments(
+                        symbols.length(),
+                        receivedValueCount );
+
+            return Primitives._defineList2(
+                    ctx,
+                    symbols,
+                    v_,
+                    // Constant result of the define-values procedure.
+                    // TODO: Note that the result value is not used in
+                    // production code but checked in tests. See also
+                    // the TODO above.
+                    ignored -> c.accept( ctx.setValue( Cons.NIL ) ) );
         };
     }
 
