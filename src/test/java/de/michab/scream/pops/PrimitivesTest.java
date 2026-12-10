@@ -881,6 +881,232 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
     }
 
+    private FirstClassObject _let_values2(
+            Environment env,
+            Environment extended,
+            String bindings,
+            String body )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._let_values2(
+                        ctx,
+                        extended,
+                        Scut.as( Cons.class, parse( bindings ) ),
+                        Scut.as( Cons.class, parse( body ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+        // The extended environment must not leak.
+        assertSame( env, result.getEnvironment() );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _let_values2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("x"), i(5) );
+        var extended = iev.extend( "extended" );
+
+        // The body sees the bindings and the result is the last body value.
+        assertEqualq(
+                i(2),
+                _let_values2(
+                        iev,
+                        extended,
+                        "(((a b) '(1 2)) ((c) x))",
+                        "(a c b)" ) );
+        assertEqualq( i(5), extended.get( s("c") ) );
+        // Nothing is defined in the original environment.
+        assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
+    }
+
+    @Test
+    public void _let_values2_emptyBody() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        assertEqualq(
+                Cons.NIL,
+                _let_values2( iev, iev.extend( "extended" ), "(((a) 1))", "()" ) );
+    }
+
+    @Test
+    public void _let_values2_wrongNumberOfValues() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _let_values2(
+                                iev,
+                                extended,
+                                "(((a b) '(1)))",
+                                "(a)" ) );
+
+        assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
+    }
+
+    private FirstClassObject _let2(
+            Environment env,
+            Environment extended,
+            String bindings,
+            String body )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._let2(
+                        ctx,
+                        extended,
+                        Scut.as( Cons.class, parse( bindings ) ),
+                        Scut.as( Cons.class, parse( body ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+        // The extended environment must not leak.
+        assertSame( env, result.getEnvironment() );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _let2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("x"), i(5) );
+        var extended = iev.extend( "extended" );
+
+        // The body sees the bindings and the result is the last body value.
+        assertEqualq( i(5), _let2( iev, extended, "((a 1) (b x))", "(a b)" ) );
+        assertEqualq( i(1), extended.get( s("a") ) );
+        // Nothing is defined in the original environment.
+        assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
+    }
+
+    @Test
+    public void _let2_initsUseOuterEnvironment() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("x"), i(5) );
+
+        // The init of y sees the outer x, not the new binding of x.
+        assertEqualq(
+                i(5),
+                _let2( iev, iev.extend( "extended" ), "((x 1) (y x))", "(y)" ) );
+    }
+
+    @Test
+    public void _let2_emptyBody() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        assertEqualq(
+                Cons.NIL,
+                _let2( iev, iev.extend( "extended" ), "((a 1))", "()" ) );
+    }
+
+    @Test
+    public void _let2_unbound() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        var extended = iev.extend( "extended" );
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _let2( iev, extended, "((a unbound))", "(a)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
+    private FirstClassObject _letRec2(
+            Environment env,
+            String bindings,
+            String body,
+            String symbols )
+                    throws Exception
+    {
+        var ctx = new EvalCtx( env );
+
+        EvalCtx result = new Continuation<EvalCtx>().toStack(
+                cont -> Primitives._letRec2(
+                        ctx,
+                        Scut.as( Cons.class, parse( bindings ) ),
+                        Scut.as( Cons.class, parse( body ) ),
+                        Scut.as( Cons.class, parse( symbols ) ),
+                        cont ) );
+
+        // Ensure proper context propagation.
+        assertSame( ctx, result );
+        // The letrec environment must not leak.
+        assertSame( env, result.getEnvironment() );
+
+        return result.getValue();
+    }
+
+    @Test
+    public void _letRec2() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+        iev.define( s("x"), i(5) );
+
+        // The body sees the bindings and the result is the last body value.
+        assertEqualq(
+                i(1),
+                _letRec2( iev, "((a 1) (b x))", "(b a)", "(a b)" ) );
+        // Nothing is defined in the original environment.
+        assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
+    }
+
+    @Test
+    public void _letRec2_recursion() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        // The inits can refer to the bound symbols: The lambda body resolves
+        // the symbol a at call time.
+        assertEqualq(
+                i(7),
+                _letRec2(
+                        iev,
+                        "((f (lambda () a)) (a 7))",
+                        "((f))",
+                        "(f a)" ) );
+    }
+
+    @Test
+    public void _letRec2_emptyBody() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        assertEqualq(
+                Cons.NIL,
+                _letRec2( iev, "((a 1))", "()", "(a)" ) );
+    }
+
+    @Test
+    public void _letRec2_unbound() throws Exception
+    {
+        var iev = scriptEngine().getInteraction();
+
+        RuntimeX rx =
+                assertThrows(
+                        RuntimeX.class,
+                        () -> _letRec2( iev, "((a unbound))", "(a)", "(a)" ) );
+
+        assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
+    }
+
     @Test
     @Deprecated
     public void x_map() throws Exception

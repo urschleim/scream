@@ -864,6 +864,7 @@ public class Primitives
         };
     }
 
+    @Deprecated
     public static Thunk _let_values(
             Environment current,
             Environment extended,
@@ -886,6 +887,41 @@ public class Primitives
     }
 
     /**
+     * Executes a let-values expression.
+     *
+     * @param ctx The evaluation context.  Its environment is used for
+     * the evaluation of the {@code <init>} expressions.
+     * @param extended The environment receiving the new bindings.
+     * @param bindings The bindings.
+     * @param body The body executed after the binding phase.
+     * @param c Receives the context holding the result of the body
+     * evaluation.  The environment of the context is the one passed in.
+     * @return A thunk.
+     */
+    public static Thunk _let_values2(
+            EvalCtx ctx,
+            Environment extended,
+            Cons bindings,
+            Cons body,
+            Cont<EvalCtx> c )
+    {
+        var original = ctx.getEnvironment();
+
+        // Process the body with the extended environment.
+        Cont<EvalCtx> begin =
+                ext -> _begin2(
+                        ext,
+                        body,
+                        result -> c.accept( result.setEnvironment( original ) ) );
+
+        return () -> _bindValues2(
+                ctx,
+                extended,
+                bindings,
+                begin );
+    }
+
+    /**
      * Executes a let expression.
      *
      * @param e The environment used for evaluation of the expressions.
@@ -895,6 +931,7 @@ public class Primitives
      * @param c Returns the result of body evaluation.
      * @return A think.
      */
+    @Deprecated
     public static Thunk _let(
             Environment e,
             Environment extended,
@@ -919,6 +956,44 @@ public class Primitives
     }
 
     /**
+     * Executes a let expression.
+     *
+     * @param ctx The evaluation context.  Its environment is used for
+     * the evaluation of the {@code <init>} expressions.
+     * @param extended The environment receiving the new bindings.
+     * @param bindings The bindings.
+     * @param body The body executed after the binding phase.
+     * @param c Receives the context holding the result of the body
+     * evaluation.  The environment of the context is the one passed in.
+     * @return A thunk.
+     */
+    public static Thunk _let2(
+            EvalCtx ctx,
+            Environment extended,
+            Cons bindings,
+            Cons body,
+            Cont<EvalCtx> c )
+    {
+        var original = ctx.getEnvironment();
+
+        // TODO: This requires an intermediate step that keeps the evaluation results
+        // and *then* creates and updates a new environment.
+        Cont<EvalCtx> begin =
+                ext -> {
+                    return _begin2(
+                        ext,
+                        body,
+                        result -> c.accept( result.setEnvironment( original ) ) );
+                };
+
+        return _bind2(
+                ctx,
+                extended,
+                bindings,
+                begin );
+    }
+
+    /**
      *
      * @param e
      * @param bindings
@@ -927,6 +1002,7 @@ public class Primitives
      * @param c
      * @return
      */
+    @Deprecated
     public static Thunk _letRec(
             Environment e,
             Cons bindings,
@@ -955,6 +1031,48 @@ public class Primitives
     }
 
     /**
+     * Executes a letrec expression.
+     *
+     * @param ctx The evaluation context.  Its environment is extended
+     * for the evaluation of the bindings and the body.
+     * @param bindings The bindings.
+     * @param body The body executed after the binding phase.
+     * @param symbols The symbols defined by the bindings.
+     * @param c Receives the context holding the result of the body
+     * evaluation.  The environment of the context is the one passed in.
+     * @return A thunk.
+     */
+    public static Thunk _letRec2(
+            EvalCtx ctx,
+            Cons bindings,
+            Cons body,
+            Cons symbols,
+            Cont<EvalCtx> c )
+    {
+        var original = ctx.getEnvironment();
+        var extended = original.extend( Symbol.createObject( "x_letrec" ) );
+
+        Cont<EvalCtx> begin =
+                env -> _begin2(
+                        env,
+                        body,
+                        result -> c.accept( result.setEnvironment( original ) ) );
+
+        Cont<EvalCtx> bind =
+                env -> _bind2(
+                        env,
+                        env.getEnvironment(),
+                        bindings,
+                        begin );
+
+        return _defineSymbols2(
+                ctx.setEnvironment( extended ),
+                symbols,
+                Cons.NIL,
+                bind );
+    }
+
+    /**
      * Evaluate an object.
      *
      * @param e The environment for evaluation.
@@ -962,6 +1080,7 @@ public class Primitives
      * @param c The continuation receiving the result.
      * @return The thunk.
      */
+    @Deprecated
     public static Thunk _eval(
             Environment e,
             FirstClassObject o,
@@ -1035,12 +1154,29 @@ public class Primitives
                         _or2( ctx, (Cons)expressions.getCdr(), c ) );
     }
 
+    @Deprecated
     public static Thunk _quote(
             FirstClassObject quote,
             Cont<FirstClassObject> c)
                     throws RuntimeX
     {
         return c.accept( quote );
+    }
+
+    /**
+     * TODO this is actually doing nothing.  Check if we can remove this method.
+     *
+     * @param ctx
+     * @param c
+     * @return
+     * @throws RuntimeX
+     */
+    public static Thunk _quote2(
+            EvalCtx ctx,
+            Cont<EvalCtx> c)
+                    throws RuntimeX
+    {
+        return c.accept( ctx );
     }
 
     /**
