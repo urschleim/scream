@@ -132,8 +132,7 @@ public class Procedure
      * via {@link #context()}.
      * <p>
      * Java-defined procedures implement their body by overriding
-     * {@code _executeImpl(Environment, Cons, Cont)} (see {@link Operation}),
-     * not this operation.
+     * {@code _executeImpl(Environment, Cons, Cont)} (see {@link Operation}).
      *
      * @param args The already evaluated arguments.
      * @param c The result.
@@ -141,16 +140,9 @@ public class Procedure
      * @throws RuntimeX
      */
     @Deprecated
-    public Thunk apply( Cons args, Cont<FirstClassObject> c  )
+    public final Thunk apply( Cons args, Cont<FirstClassObject> c  )
             throws RuntimeX
     {
-        // Java-defined procedures are still old-style.
-        if ( _javaDefined )
-            return _executeImpl(
-                    _closure,
-                    args,
-                    c );
-
         return apply2(
                 new EvalCtx( _closure ),
                 args,
@@ -172,10 +164,11 @@ public class Procedure
     public Thunk apply2( EvalCtx ctx, Cons args, Cont<EvalCtx> c  )
             throws RuntimeX
     {
-        // Java-defined procedures are still old-style.  They implement
-        // either the old apply or _executeImpl.
+        // Java-defined procedures are still old-style.  Their body is
+        // implemented in _executeImpl.
         if ( _javaDefined )
-            return apply(
+            return _executeImpl(
+                    _closure,
                     args,
                     result -> c.accept( ctx.setValue( result ) ) );
 

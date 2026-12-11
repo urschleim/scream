@@ -110,18 +110,6 @@ public class ProcedureTest extends ScreamBaseTest
             }
         };
         assertEqualq( i( 7 ), apply2( executeImpl, env, "(7)" ).getValue() );
-
-        // Overrides apply.
-        var applyImpl = new Procedure( "applyImpl", env )
-        {
-            @Override
-            public Thunk apply( Cons args, Cont<FirstClassObject> c )
-                    throws RuntimeX
-            {
-                return c.accept( args.getCar() );
-            }
-        };
-        assertEqualq( i( 8 ), apply2( applyImpl, env, "(8)" ).getValue() );
     }
 
     @Test

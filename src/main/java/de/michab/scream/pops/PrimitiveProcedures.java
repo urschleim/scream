@@ -66,10 +66,10 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl(
-                Environment e,
+        protected Thunk _executeImpl2(
+                EvalCtx ctx,
                 Cons args,
-                Cont<FirstClassObject> c )
+                Cont<EvalCtx> c )
                         throws RuntimeX
         {
             checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -81,7 +81,8 @@ public abstract class PrimitiveProcedures
                     Cons.class,
                     args.getCdr() );
 
-            return proc.apply(
+            return proc.apply2(
+                    ctx,
                     makeArgumentList( list ),
                     c );
         }
@@ -141,12 +142,13 @@ public abstract class PrimitiveProcedures
     static private Procedure nullq = new Procedure( "scream:null?", null )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
             return c.accept(
-                    Bool.createObject( Cons.NIL == args.getCar() ) );
+                    ctx.setValue(
+                            Bool.createObject( Cons.NIL == args.getCar() ) ) );
         }
     };
 
@@ -232,7 +234,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
@@ -243,7 +245,8 @@ public abstract class PrimitiveProcedures
                     1 );
 
             return c.accept(
-                    _f.apply( firstArgument ) );
+                    ctx.setValue(
+                            _f.apply( firstArgument ) ) );
         }
     }
 
@@ -260,14 +263,14 @@ public abstract class PrimitiveProcedures
             _name = Symbol.createObject( name );
         }
 
-        private Thunk _exec( int pos, Cons args, Cont<FirstClassObject> c )
+        private Thunk _exec( int pos, EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             var first =
                     Scut.assertType( Number.class, args.listRef( 0 ), _name, pos );
 
             if ( args.length() == 1 )
-                return c.accept( Bool.T );
+                return c.accept( ctx.setValue( Bool.T ) );
 
             var next =
                     Scut.assertType( Cons.class, args.getCdr(), _name, pos );
@@ -275,22 +278,23 @@ public abstract class PrimitiveProcedures
                     Scut.assertType( Number.class, args.listRef( 1 ), _name, pos+1 );
 
             if ( ! _f.apply( first, second ) )
-                return c.accept( Bool.F );
+                return c.accept( ctx.setValue( Bool.F ) );
 
             return () -> { return _exec(
                     pos+1,
+                    ctx,
                     next,
                     c );
             };
         }
 
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, Integer.MAX_VALUE, args );
 
-            return _exec( 1, args, c );
+            return _exec( 1, ctx, args, c );
         }
     }
 
@@ -306,14 +310,15 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 2, args );
             var arguments = args.asArray();
             return c.accept(
-                    Bool.createObject(
-                            _f.apply( arguments[0], arguments[1] ) ) );
+                    ctx.setValue(
+                            Bool.createObject(
+                                    _f.apply( arguments[0], arguments[1] ) ) ) );
         }
     }
 
@@ -329,10 +334,10 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl(
-                Environment e,
+        protected Thunk _executeImpl2(
+                EvalCtx ctx,
                 Cons args,
-                Cont<FirstClassObject> c )
+                Cont<EvalCtx> c )
                         throws RuntimeX
         {
             checkArgumentCount( 1, args );
@@ -340,12 +345,13 @@ public abstract class PrimitiveProcedures
             var arg = args.getCar();
 
             if ( arg == Cons.NIL )
-                return c.accept( Bool.F );
+                return c.accept( ctx.setValue( Bool.F ) );
 
             return c.accept(
-                    _class.isAssignableFrom( arg.getClass() ) ?
-                    Bool.T :
-                    Bool.F );
+                    ctx.setValue(
+                            _class.isAssignableFrom( arg.getClass() ) ?
+                            Bool.T :
+                            Bool.F ) );
         }
     };
 }

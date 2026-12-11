@@ -35,7 +35,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "with-exception-handler", closure )
         {
             @Override
-            public Thunk apply( Cons args,
+            protected Thunk _executeImpl( Environment e, Cons args,
                     Cont<FirstClassObject> c )
                 throws RuntimeX
             {
@@ -101,8 +101,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise", e )
         {
             @Override
-            public Thunk apply(
-                    Cons args,
+            protected Thunk _executeImpl( Environment e, Cons args,
                     Cont<FirstClassObject> c )
                             throws RuntimeX
             {
@@ -119,8 +118,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise-continuable", e )
         {
             @Override
-            public Thunk apply(
-                    Cons args,
+            protected Thunk _executeImpl( Environment e, Cons args,
                     Cont<FirstClassObject> c )
                             throws RuntimeX
             {
