@@ -10,7 +10,6 @@ import java.util.Objects;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.fcos.Bool;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
@@ -23,6 +22,7 @@ import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.fcos.Vector;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -110,19 +110,22 @@ public class SchemeObject
 
     private static Thunk createClass(
             String classname,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
         return c.accept(
-            new SchemeObject(
-                null,
-                JavaClassAdapter.make( classname ) ) );
+            ctx.setValue(
+                new SchemeObject(
+                    null,
+                    JavaClassAdapter.make( classname ) ) ) );
     }
 
     private static Thunk createObject(
             String name,
             FirstClassObject[] ctorArgs,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
         Objects.requireNonNull(
@@ -139,19 +142,22 @@ public class SchemeObject
 
         // No conversion to Fco.
         return c.accept(
-                result instanceof FirstClassObject ?
-                        FirstClassObject.class.cast( result ) :
-                            new SchemeObject( result ) );
+                ctx.setValue(
+                        result instanceof FirstClassObject ?
+                                FirstClassObject.class.cast( result ) :
+                                    new SchemeObject( result ) ) );
     }
 
     private static Thunk _createObject(
             String className,
             Cons ctorArgs,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
     {
         return () -> createObject(
                 className,
                 Cons.asArray( ctorArgs ),
+                ctx,
                 c );
     }
 
@@ -179,13 +185,14 @@ public class SchemeObject
     private Thunk _call(
             String methodName,
             Cons arguments,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
     {
         return () -> call(
                 this,
                 methodName,
                 Cons.asArray( arguments ),
-                result -> _convertJava2Scream( result, c ) );
+                result -> _convertJava2Scream( result, ctx, c ) );
     }
 
     /**
@@ -205,10 +212,10 @@ public class SchemeObject
     }
 
     @Override
-    protected Thunk _executeImpl(
-            Environment e,
+    protected Thunk _executeImpl2(
+            EvalCtx ctx,
             Cons args,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
         long argsLen =
@@ -219,7 +226,7 @@ public class SchemeObject
         if ( argsLen == 1 && FirstClassObject.is( Cons.class, args0 ) )
         {
             return invoke(
-                    e,
+                    ctx,
                     Scut.asNotNil( Cons.class, args0 ),
                     c );
         }
@@ -228,6 +235,7 @@ public class SchemeObject
         {
             return processAttributeGet(
                     ((SchemeString)args0).getValue(),
+                    ctx,
                     c );
         }
 
@@ -237,10 +245,10 @@ public class SchemeObject
             Symbol symbol = (Symbol)args0;
             var args1 = args.listRef( 1 );
 
-            return Primitives._eval(
-                    e,
+            return Primitives._eval2(
+                    ctx,
                     args1,
-                    fco -> _setAttribute( symbol, fco, c ) );
+                    result -> _setAttribute( symbol, result.getValue(), result, c ) );
         }
 
         throw Raise.mInternalError( SchemeObject.class.toString() );
@@ -293,11 +301,12 @@ public class SchemeObject
 
     private static Thunk _convertJava2Scream(
             SchemeObject object,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
     {
-        return ScreamEvaluator.CONT.get().toCont(
-                () -> convertJava2Scream( SchemeObject.toJava( object ) ),
-                c );
+        return () -> c.accept(
+                ctx.setValue(
+                        convertJava2Scream( SchemeObject.toJava( object ) ) ) );
     }
 
     /**
@@ -320,15 +329,17 @@ public class SchemeObject
     /**
      * Processes a procedure invocation.
      *
-     * @param env The environment used for the evaluation of the argument list.
+     * @param ctx The context whose environment is used for the evaluation of
+     * the argument list.
      * @param list The arguments used for the invocation.
+     * @param c Receives the context holding the result of the invocation.
      * @return The result of the procedure invocation.
      * @throws RuntimeX In case there where access errors.
      */
     private Thunk invoke(
-            Environment env,
+            EvalCtx ctx,
             Cons list,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
         var string = Scut.as(
@@ -336,11 +347,12 @@ public class SchemeObject
         var rest = Scut.as(
                 Cons.class, list.getCdr() );
 
-        return Primitives._evalCons(
-                env,
+        return Primitives._evalCons2(
+                ctx,
                 rest,
                 evaluated -> _call(
                         string.getValue(),
+                        Scut.as( Cons.class, evaluated.getValue() ),
                         evaluated,
                         c ) );
     }
@@ -349,17 +361,24 @@ public class SchemeObject
      * Get/Read an attribute from the passed object.
      *
      * @param attribute The attribute to read.
-     * @param c The continuation receiving the attribute's value.
+     * @param ctx The evaluation context.
+     * @param c The continuation receiving the context holding the
+     * attribute's value.
      * @return A thunk.
      * @throws RuntimeX In case the attribute could not be read.
      */
-    private Thunk processAttributeGet( String attribute, Cont<FirstClassObject> c )
+    private Thunk processAttributeGet(
+            String attribute,
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
             throws RuntimeX
     {
         try
         {
-            return c.accept( convertJava2Scream(
-                    _classAdapter.getField( attribute ).get( _instance ) ) );
+            return c.accept(
+                    ctx.setValue(
+                            convertJava2Scream(
+                                    _classAdapter.getField( attribute ).get( _instance ) ) ) );
         }
         catch ( IllegalAccessException e )
         {
@@ -372,28 +391,32 @@ public class SchemeObject
      *
      * @param attribute The attribute to set.
      * @param value The value to set.
+     * @param ctx The evaluation context.
      * @return The attribute's new value.
      * @throws RuntimeX In case the attribute could not be set.
      */
     private Thunk processAttributeSet(
             Symbol attribute,
             FirstClassObject value,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
         return c.accept(
-                _classAdapter.setField(
-                        attribute.toString(),
-                        _instance,
-                        value ) );
+                ctx.setValue(
+                        _classAdapter.setField(
+                                attribute.toString(),
+                                _instance,
+                                value ) ) );
     }
 
     private Thunk _setAttribute(
             Symbol attribute,
             FirstClassObject value,
-            Cont<FirstClassObject> c )
+            EvalCtx ctx,
+            Cont<EvalCtx> c )
     {
-        return () -> processAttributeSet( attribute, value, c );
+        return () -> processAttributeSet( attribute, value, ctx, c );
     }
 
     /**
@@ -458,15 +481,15 @@ public class SchemeObject
     static private Syntax constructObjectSyntax = new Syntax( "make-object" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 1, args );
 
             FirstClassObject argument = args.getCar();
 
             if ( argument instanceof SchemeString )
-                return createClass( (String)argument.toJava(), c );
+                return createClass( (String)argument.toJava(), ctx, c );
 
             Cons cons = Scut.as(
                     Cons.class,
@@ -479,15 +502,16 @@ public class SchemeObject
                     SchemeString.class,
                     cons.getCar() );
 
-            return Primitives._evalCons(
-                    e,
+            return Primitives._evalCons2(
+                    ctx,
                     arguments,
                     evaluated ->
                     _createObject(
                             name.getValue(),
+                            Scut.as( Cons.class, evaluated.getValue() ),
                             evaluated,
                             object
-                              -> {  return c.accept( convertJava2Scream( object ) ); }) );
+                              -> {  return c.accept( object.setValue( convertJava2Scream( object.getValue() ) ) ); }) );
         }
     };
 
@@ -499,8 +523,8 @@ public class SchemeObject
         return new Procedure( "scream:java:make-instance", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
                     throw Raise.mExpectedProperList( args );
@@ -518,6 +542,7 @@ public class SchemeObject
                 return createObject(
                         ctor_spec.toJava(),
                         Cons.asArray( parameters),
+                        ctx,
                         c );
             }
         };
@@ -533,8 +558,8 @@ public class SchemeObject
         return new Procedure( "scream:java:make-class", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
                     throw Raise.mExpectedProperList( args );
@@ -546,7 +571,7 @@ public class SchemeObject
                 SchemeString classname =
                         Scut.asNotNil( SchemeString.class, args.getCar() );
 
-                return createClass( classname.toJava(), c );
+                return createClass( classname.toJava(), ctx, c );
             }
         };
     }
@@ -561,8 +586,8 @@ public class SchemeObject
         return new Procedure( "scream:java:make-class-object", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
                     throw Raise.mExpectedProperList( args );
@@ -578,7 +603,7 @@ public class SchemeObject
                 var x = SchemeObject.make(
                         JavaClassAdapter.make( classname.toJava() ).adapterFor() );
 
-                return c.accept( x );
+                return c.accept( ctx.setValue( x ) );
             }
         };
     }
@@ -594,8 +619,8 @@ public class SchemeObject
         return new Procedure( "scream:java:call", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
                     throw Raise.mExpectedProperList( args );
@@ -618,7 +643,7 @@ public class SchemeObject
                         instance,
                         arg_spec.getValue(),
                         Cons.asArray( parameters),
-                        so -> c.accept( so ) );
+                        so -> c.accept( ctx.setValue( so ) ) );
             }
         };
     }
@@ -635,8 +660,8 @@ public class SchemeObject
         return new Procedure( "scream:java:to-fco", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
                     throw Raise.mExpectedProperList( args );
@@ -648,12 +673,14 @@ public class SchemeObject
                 var a0 = args.getCar();
 
                 if ( ! FirstClassObject.is( SchemeObject.class, a0 ) )
-                    return c.accept( a0 );
+                    return c.accept( ctx.setValue( a0 ) );
 
                 SchemeObject object =
                         Scut.asNotNil( SchemeObject.class, a0 );
 
-                return c.accept( convertJava2Scream( object.toJava() ) );
+                return c.accept(
+                        ctx.setValue(
+                                convertJava2Scream( object.toJava() ) ) );
             }
         };
     }
@@ -666,14 +693,15 @@ public class SchemeObject
         return new Procedure( "object", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 return c.accept(
-                        SchemeObject.make(
-                                args.getCar() ) );
+                        ctx.setValue(
+                                SchemeObject.make(
+                                        args.getCar() ) ) );
             }
         };
     }
@@ -686,13 +714,14 @@ public class SchemeObject
         return new Procedure( "object?", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 return () -> c.accept(
-                        Bool.createObject( args.getCar() instanceof SchemeObject ) );
+                        ctx.setValue(
+                                Bool.createObject( args.getCar() instanceof SchemeObject ) ) );
             }
         };
     }

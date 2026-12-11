@@ -474,10 +474,10 @@ public final class ScreamEvaluator implements ScriptEngine
      *
      * @param elementType The target type for the list elements.
      * @param operation The operation to apply.
-     * @param e The environment for evaluation.
+     * @param ctx The evaluation context.
      * @param args The argument list.
      * @param previousResult The result of the previous application.
-     * @param c The continuation receiving the result.
+     * @param c The continuation receiving the context holding the result.
      * @return A thunk.
      * @throws RuntimeX
      */
@@ -485,26 +485,26 @@ public final class ScreamEvaluator implements ScriptEngine
     Thunk _apply(
             Class<T> elementType,
             FunctionX<T, FirstClassObject, RuntimeX> operation,
-            Environment e,
+            EvalCtx ctx,
             Cons args,
             FirstClassObject previousResult,
-            Cont<FirstClassObject> c ) throws RuntimeX
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         if ( args == Cons.NIL )
-            return c.accept( previousResult );
+            return c.accept( ctx.setValue( previousResult ) );
 
 
-        Cont<FirstClassObject> next =
-                (fco) -> _thunked_apply(
+        Cont<EvalCtx> next =
+                result -> _thunked_apply(
                         elementType,
                         operation,
-                        e,
+                        ctx,
                         args.getCdr(),
-                        fco,
+                        result.getValue(),
                         c );
 
-        return Primitives._eval(
-                e,
+        return Primitives._eval2(
+                ctx,
                 operation.apply( Scut.as( elementType, args.getCar() ) ),
                 next );
     }
@@ -513,15 +513,15 @@ public final class ScreamEvaluator implements ScriptEngine
     Thunk _thunked_apply(
             Class<T> elementType,
             FunctionX<T, FirstClassObject, RuntimeX> operation,
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject args,
             FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
     {
         return () -> _apply(
                 elementType,
                 operation,
-                e,
+                ctx,
                 Scut.as( Cons.class, args ),
                 previousResult,
                 c );
@@ -532,9 +532,9 @@ public final class ScreamEvaluator implements ScriptEngine
      *
      * @param elementType The target type for the list elements.
      * @param operation The operation to apply.
-     * @param e The environment for evaluation.
+     * @param ctx The evaluation context.
      * @param args The argument list.
-     * @param c The continuation receiving the result.
+     * @param c The continuation receiving the context holding the result.
      * @return A thunk.
      * @throws RuntimeX
      */
@@ -542,14 +542,14 @@ public final class ScreamEvaluator implements ScriptEngine
     Thunk _x_apply(
             Class<T> elementType,
             FunctionX<T, FirstClassObject, RuntimeX> operation,
-            Environment e,
+            EvalCtx ctx,
             Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         return () -> _apply(
                 elementType,
                 operation,
-                e,
+                ctx,
                 args,
                 Cons.NIL,
                 c );
@@ -563,15 +563,15 @@ public final class ScreamEvaluator implements ScriptEngine
     private final Syntax includeSyntax = new Syntax( "include" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, Integer.MAX_VALUE, args );
 
             return _x_apply(
                     SchemeString.class,
-                    s -> load( s, e ),
-                    e,
+                    s -> load( s, ctx.getEnvironment() ),
+                    ctx,
                     args,
                     c );
         }
@@ -587,20 +587,24 @@ public final class ScreamEvaluator implements ScriptEngine
         return new Procedure( "eval", e )
         {
             @Override
-            protected Thunk _executeImpl(
-                    Environment e,
+            protected Thunk _executeImpl2(
+                    EvalCtx ctx,
                     Cons args,
-                    Cont<FirstClassObject> c )
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 2, args );
 
-                return FirstClassObject.evaluate(
-                        args.listRef( 0 ),
+                // The expression is evaluated in a context of its own.
+                var target = new EvalCtx(
                         Scut.as(
                                 Environment.class,
-                                args.listRef( 1 ) ),
-                        c );
+                                args.listRef( 1 ) ) );
+
+                return Primitives._eval2(
+                        target,
+                        args.listRef( 0 ),
+                        result -> c.accept( ctx.setValue( result.getValue() ) ) );
             }
         };
     }
@@ -613,17 +617,17 @@ public final class ScreamEvaluator implements ScriptEngine
     private final Syntax evalSyntax = new Syntax( "scream:eval" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
 
             // (2) Evaluates the quoted expression.
-            Cont<FirstClassObject> second =
-                    fco -> Primitives._eval( e, fco, c );
+            Cont<EvalCtx> second =
+                    result -> Primitives._eval2( result, result.getValue(), c );
 
             // (1) Evaluate the quote expression.
-            return Primitives._eval( e, args.getCar(), second );
+            return Primitives._eval2( ctx, args.getCar(), second );
         }
     };
 
