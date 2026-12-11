@@ -27,85 +27,42 @@ public class SyntaxIf extends Syntax
         super( "if" );
     }
 
-    private Thunk compImpl(
-            Environment e,
-            Cons cond,
-            Cons positive,
-            Cont<FirstClassObject> c)
-            throws RuntimeX
+    @Override
+    @Deprecated
+    protected Thunk _executeImpl( Environment e, Cons args,
+            Cont<FirstClassObject> c ) throws RuntimeX
     {
-        var ccond =
-                cond.getCar();
-        var cpositive =
-                positive.getCar();
-
-        return () -> {
-            Cont<FirstClassObject> pos =
-                    fco -> Primitives._eval( e, cpositive, c );
-            Cont<FirstClassObject> neg =
-                    falseObject -> c.accept( falseObject );
-
-            return Primitives._if(
-                    e,
-                    ccond,
-                    pos,
-                    neg );
-        };
-    }
-
-    private Thunk compImpl(
-            Environment e,
-            Cons cond,
-            Cons positive,
-            Cons negative,
-            Cont<FirstClassObject> c)
-            throws RuntimeX
-    {
-        var ccond = cond.getCar();
-        var cpositive = positive.getCar();
-        var cnegative = negative.getCar();
-
-        return () -> {
-            Cont<FirstClassObject> pos =
-                    fco -> Primitives._eval( e, cpositive, c );
-            Cont<FirstClassObject> neg =
-                    fco -> Primitives._eval( e, cnegative, c );
-
-            return Primitives._if(
-                    e,
-                    ccond,
-                    pos,
-                    neg );
-        };
+        return _executeImpl2(
+                new EvalCtx( e ),
+                args,
+                new EvalCtxAdapter( c ) );
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         long argsLen =
                 checkArgumentCount( 2, 3, args );
 
-        if ( argsLen == 2 )
-        {
-            return compImpl(
-                    e,
-                    args,
-                    Scut.as( Cons.class, args.listTail( 1 ) ),
-                    c );
-        }
+        var test =
+                args.getCar();
+        var consequent =
+                Scut.as( Cons.class, args.listTail( 1 ) ).getCar();
 
+        Cont<EvalCtx> positive =
+                result -> Primitives._eval2( result, consequent, c );
+
+        // Without an alternate the false test result is the result.
+        Cont<EvalCtx> negative = c;
         if ( argsLen == 3 )
         {
-            return compImpl(
-                    e,
-                    args,
-                    Scut.as( Cons.class, args.listTail( 1 ) ),
-                    Scut.as( Cons.class, args.listTail( 2 ) ),
-                    c );
+            var alternate =
+                    Scut.as( Cons.class, args.listTail( 2 ) ).getCar();
+            negative = result -> Primitives._eval2( result, alternate, c );
         }
 
-        throw new InternalError();
+        return Primitives._if2( ctx, test, positive, negative );
     }
 
     /**
