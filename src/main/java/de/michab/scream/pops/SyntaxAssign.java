@@ -28,8 +28,19 @@ public final class SyntaxAssign extends Syntax
     }
 
     @Override
+    @Deprecated
     protected Thunk _executeImpl( Environment e, Cons args,
             Cont<FirstClassObject> c ) throws RuntimeX
+    {
+        return _executeImpl2(
+                new EvalCtx( e ),
+                args,
+                new EvalCtxAdapter( c ) );
+    }
+
+    @Override
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, args );
 
@@ -38,14 +49,14 @@ public final class SyntaxAssign extends Syntax
                 args.getCar() );
         var value = args.listRef( 1 );
 
-        return Primitives._eval(
-                e,
+        return Primitives._eval2(
+                ctx,
                 value,
-                result -> Primitives._assign(
-                        e,
-                        symbol,
+                result -> Primitives._assign2(
                         result,
-                        ignored -> c.accept( Cons.NIL ) ) );
+                        symbol,
+                        result.getValue(),
+                        assigned -> c.accept( assigned.setValue( Cons.NIL ) ) ) );
     }
 
     /**

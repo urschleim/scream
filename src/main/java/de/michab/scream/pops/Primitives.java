@@ -127,29 +127,6 @@ public class Primitives
     /**
      * Assign an existing value.
      *
-     * @param e The environment for evaluation.
-     * @param symbol The symbol to set.
-     * @param value The value to assign.  This is not evaluated, but assigned as-is.
-     * @param c A continuation receiving the assigned value.
-     * @return A thunk.
-     * @see #_define(Environment, Symbol, FirstClassObject, Cont)
-     */
-    @Deprecated
-    public static Thunk _assign(
-            Environment e,
-            Symbol symbol,
-            FirstClassObject value,
-            Cont<FirstClassObject> c )
-    {
-        return () -> {
-            e.assign( symbol, value );
-            return c.accept( value );
-        };
-    }
-
-    /**
-     * Assign an existing value.
-     *
      * @param ctx The evaluation context containing the environment and the
      * value to be assigned.  The value is not evaluated, but assigned as-is.
      * @param symbol The symbol to set.

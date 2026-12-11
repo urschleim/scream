@@ -27,10 +27,21 @@ public class SyntaxBegin extends Syntax
     }
 
     @Override
+    @Deprecated
     protected Thunk _executeImpl( Environment e, Cons args,
             Cont<FirstClassObject> c ) throws RuntimeX
     {
-        return Primitives._begin( e, args, c );
+        return _executeImpl2(
+                new EvalCtx( e ),
+                args,
+                new EvalCtxAdapter( c ) );
+    }
+
+    @Override
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
+    {
+        return Primitives._begin2( ctx, args, c );
     }
 
     /**
