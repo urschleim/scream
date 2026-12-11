@@ -934,40 +934,6 @@ public class Primitives
     /**
      * Executes a let expression.
      *
-     * @param e The environment used for evaluation of the expressions.
-     * @param extended The environment receiving the new bindings.
-     * @param bindings The bindings.
-     * @param body The body executed after the binding phase.
-     * @param c Returns the result of body evaluation.
-     * @return A think.
-     */
-    @Deprecated
-    public static Thunk _let(
-            Environment e,
-            Environment extended,
-            Cons bindings,
-            Cons body,
-            Cont<FirstClassObject> c )
-    {
-        Cont<Environment> begin =
-                ext -> {
-                    REGS.CENV( ext );
-                    return _begin(
-                        ext,
-                        body,
-                        c );
-                };
-
-        return _bind(
-                e,
-                extended,
-                bindings,
-                begin );
-    }
-
-    /**
-     * Executes a let expression.
-     *
      * @param ctx The evaluation context.  Its environment is used for
      * the evaluation of the {@code <init>} expressions.
      * @param extended The environment receiving the new bindings.
@@ -1005,44 +971,6 @@ public class Primitives
                 extended,
                 bindings,
                 begin );
-    }
-
-    /**
-     *
-     * @param e
-     * @param bindings
-     * @param body
-     * @param symbols
-     * @param c
-     * @return
-     */
-    @Deprecated
-    public static Thunk _letRec(
-            Environment e,
-            Cons bindings,
-            Cons body,
-            Cons symbols,
-            Cont<FirstClassObject> c )
-    {
-        Cont<Environment> begin =
-                env -> _begin(
-                        env,
-                        body,
-                        c );
-
-        Cont<Environment> bind =
-                env -> _bind(
-                        env,
-                        env,
-                        bindings,
-                        begin );
-
-        return _defineSymbols(
-                // TODO ENV_EXTEND
-                e.extend( Symbol.createObject( "x_letrec" ) ),
-                symbols,
-                Cons.NIL,
-                bind );
     }
 
     /**

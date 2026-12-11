@@ -190,8 +190,19 @@ public abstract class SyntaxLet
     static public final Syntax letAsteriskSyntax = new SyntaxLet( "let*" )
     {
         @Override
+        @Deprecated
         protected Thunk _executeImpl( Environment e, Cons args,
                 Cont<FirstClassObject> c ) throws RuntimeX
+        {
+            return _executeImpl2(
+                    new EvalCtx( e ),
+                    args,
+                    new EvalCtxAdapter( c ) );
+        }
+
+        @Override
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -203,14 +214,17 @@ public abstract class SyntaxLet
             validateBindings( bindings );
 
             // TODO ENV_EXTEND
-            var extended = e.extend( getName() );
+            var extended = ctx.getEnvironment().extend( getName() );
 
-            return Primitives._let(
-                    extended,
+            // The init expressions are evaluated in the extended environment
+            // to make previous bindings visible.  This is done in a context of
+            // its own, the caller's context is left untouched.
+            return Primitives._let2(
+                    new EvalCtx( extended ),
                     extended,
                     bindings,
                     body,
-                    c);
+                    result -> c.accept( ctx.setValue( result.getValue() ) ) );
         }
     };
 
@@ -222,8 +236,19 @@ public abstract class SyntaxLet
     static public final Syntax letrecSyntax = new SyntaxLet( "letrec" )
     {
         @Override
+        @Deprecated
         protected Thunk _executeImpl( Environment e, Cons args,
                 Cont<FirstClassObject> c ) throws RuntimeX
+        {
+            return _executeImpl2(
+                    new EvalCtx( e ),
+                    args,
+                    new EvalCtxAdapter( c ) );
+        }
+
+        @Override
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -234,8 +259,8 @@ public abstract class SyntaxLet
 
             var symbols = validateBindings( bindings );
 
-            return Primitives._letRec(
-                    e,
+            return Primitives._letRec2(
+                    ctx,
                     bindings,
                     body,
                     symbols,

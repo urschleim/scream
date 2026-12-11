@@ -84,6 +84,40 @@ public class SyntaxLetTest extends ScreamBaseTest
     }
 
     @Test
+    public void letAsterisc() throws Exception
+    {
+        var t = makeTester();
+
+        t.expectFco( "(define a 10)", Cons.NIL );
+        // Later inits see earlier bindings.
+        t.expectFco( "(let* ((a 1) (b (+ a 1))) b)", i2 );
+        // Bindings do not leak, also not after an error.
+        t.expectFco( "a", i( 10 ) );
+        t.expectError( "(let* ((a 1)) unbound)", Code.SYMBOL_NOT_DEFINED );
+        t.expectFco( "a", i( 10 ) );
+    }
+
+    @Test
+    public void letrec() throws Exception
+    {
+        var t = makeTester();
+
+        t.expectFco( "(define a 10)", Cons.NIL );
+        // Mutual recursion.
+        t.expectFco(
+                """
+                (letrec ((ev (lambda (n) (if (= n 0) #t (od (- n 1)))))
+                         (od (lambda (n) (if (= n 0) #f (ev (- n 1))))))
+                  (ev 10))
+                """,
+                bTrue );
+        // Bindings do not leak, also not after an error.
+        t.expectError( "(letrec ((a 1)) unbound)", Code.SYMBOL_NOT_DEFINED );
+        t.expectFco( "a", i( 10 ) );
+        t.expectError( "od", Code.SYMBOL_NOT_DEFINED );
+    }
+
+    @Test
     public void letAsteriscExists() throws Exception
     {
         ScreamEvaluator se = scriptEngine();
