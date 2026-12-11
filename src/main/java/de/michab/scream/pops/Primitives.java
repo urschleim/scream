@@ -45,7 +45,7 @@ public class Primitives
     /**
      * The if condition.
      *
-     * @param e The environment used for evaluating the test.
+     * @param ctx The evaluation context used for evaluating the test.
      * @param test The test.  If the test evaluates to true, then the result
      * of the evaluation is passed to the true branch.  Otherwise
      * the false branch receives false.
@@ -53,24 +53,6 @@ public class Primitives
      * @param falseBranch Taken if test evaluates to false.
      * @return A thunk.
      */
-    @Deprecated
-    public static Thunk _if(
-            Environment e,
-            FirstClassObject test,
-            Cont<FirstClassObject> trueBranch,
-            Cont<FirstClassObject> falseBranch )
-    {
-        return () -> {
-            Cont<FirstClassObject> branch = testResult ->
-            {
-                return Bool.isTrue( testResult ) ?
-                        trueBranch.accept( testResult ) :
-                        falseBranch.accept( testResult );
-            };
-
-            return FirstClassObject.evaluate( test, e, branch );
-        };
-    }
     public static Thunk _if2(
             EvalCtx ctx,
             FirstClassObject test,
@@ -151,28 +133,6 @@ public class Primitives
     /**
      * Define a new value.
      *
-     * @param e The environment receiving the definition.
-     * @param symbol The symbol to set.
-     * @param value The value.
-     * @param c A continuation receiving the value.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _define(
-            Environment e,
-            Symbol symbol,
-            FirstClassObject value,
-            Cont<FirstClassObject> c )
-    {
-        return () -> {
-            e.define( symbol, value );
-            return c.accept( value );
-        };
-    }
-
-    /**
-     * Define a new value.
-     *
      * @param ctx The evaluation context.  Its environment receives the
      * definition.
      * @param symbol The symbol to set.
@@ -189,34 +149,6 @@ public class Primitives
         return () -> {
             ctx.getEnvironment().define( symbol, value );
             return result.accept( ctx.setValue( value ) );
-        };
-    }
-
-    /**
-     * Binds a list of symbols in the passed environment to a value.
-     *
-     * @param e The environment receiving the bindings.
-     * @param symbols The symbols to bind.
-     * @param value The value to bind.
-     * @param c The resulting environment.
-     * @return A thunk.
-     */
-    @Deprecated
-    static Thunk _defineSymbols(
-            Environment e,
-            Cons symbols,
-            FirstClassObject value,
-            Cont<Environment> c )
-    {
-        return () -> {
-            var circular = new Cons( value, Cons.NIL );
-            circular.setCdr( circular );
-
-            return _defineList(
-                    e,
-                    symbols,
-                    circular,
-                    c );
         };
     }
 
@@ -246,54 +178,6 @@ public class Primitives
                     symbols,
                     circular,
                     c );
-        };
-    }
-
-    /**
-     * Defines a list of symbols in the passed environment and returns the
-     * passed environment e.
-     *
-     * @param e The environment receiving the definitions.
-     * @param symbols The symbols to define.
-     * @param values The values to define.  If the list of values is shorter
-     * than the list of symbols, then the symbols to the end of the list are
-     * defined to {@code Cons.NIL}.
-     * @param c returns the passed environment.
-     *
-     * @return A thunk.
-     */
-    @Deprecated
-    static Thunk _defineList(
-            Environment e,
-            Cons symbols,
-            Cons values,
-            Cont<Environment> c )
-    {
-        return () -> {
-            if ( symbols == Cons.NIL )
-                return c.accept( e );
-
-            var firstSymbol =
-                    Scut.as( Symbol.class, symbols.getCar() );
-            var firstValue = values == Cons.NIL ?
-                    Cons.NIL:
-                    values.getCar();
-            var restSymbols =
-                    Scut.as( Cons.class, symbols.getCdr() );
-            var restValues =
-                    values == Cons.NIL ?
-                            Cons.NIL :
-                            Scut.as( Cons.class, values.getCdr() );
-
-            return _define(
-                    e,
-                    firstSymbol,
-                    firstValue,
-                    ignored -> _defineList(
-                            e,
-                            restSymbols,
-                            restValues,
-                            c ) );
         };
     }
 
@@ -346,48 +230,6 @@ public class Primitives
     /**
      * Define the values for a multi-value operation.
      *
-     * @param target The environment to extend with the definitions.
-     * @param symbols The symbols to be bound.
-     * @param evalResult The evaluated values.  If this is a single fco, it is
-     * placed in a single element list.  If this is already a list it is not changed.
-     * The list length must correspond to the length of {@code symbols}.
-     * @param c Returns Cons.NIL.
-     * @return A thunk.
-     */
-    @Deprecated
-    static public Thunk _defineValues(
-            Environment target,
-            Cons symbols,
-            FirstClassObject evalResult,
-            Cont<FirstClassObject> c)
-    {
-        return () -> {
-            // Make a list from the evaluation result.
-            Cons v_ = ! FirstClassObject.is( Cons.class, evalResult ) ?
-                // We received only a single value, transform to a
-                // single-element list.
-                new Cons( evalResult ) :
-                // Was already a list.
-                Scut.as( Cons.class, evalResult );
-
-            var receivedValueCount = v_.length();
-
-            if ( receivedValueCount != symbols.length() )
-                throw Raise.mWrongNumberOfArguments(
-                        symbols.length(),
-                        receivedValueCount );
-
-            return Primitives._defineList(
-                    target,
-                    symbols,
-                    v_,
-                    // Constant result of the define-values procedure.
-                    ignored -> c.accept( Cons.NIL ) );
-        };
-    }
-    /**
-     * Define the values for a multi-value operation.
-     *
      * TODO This has been migrated to EvalCtx without further changes.
      * It looks as if this could be reworked, the reason for the evalresult parameter
      * is not clear, as well as the constant Cons.NIL in the result.
@@ -437,32 +279,6 @@ public class Primitives
     /**
      * Evaluate a list of expressions and return the value of the final element.
      *
-     * @param e The environment for evaluation.
-     * @param body A list of expressions.
-     * @param previousResult The evaluation context of the previous expression.
-     * @param c The continuation receiving the result.
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _begin(
-            Environment e,
-            Cons body,
-            FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
-                    throws RuntimeX
-    {
-        if ( body == Cons.NIL )
-            return c.accept( previousResult );
-
-        Cont<FirstClassObject> next =
-                (fco) -> _begin( e, (Cons)body.getCdr(), fco, c);
-
-        return Primitives._eval( e, body.getCar(), next );
-    }
-
-    /**
-     * Evaluate a list of expressions and return the value of the final element.
-     *
      * @param ctx The evaluation context.
      * @param body A list of expressions.
      * @param c The continuation receiving the context holding the value
@@ -490,56 +306,6 @@ public class Primitives
                 ctx,
                 body.getCar(),
                 ignored -> _begin2( ctx, rest, c ) );
-    }
-    @Deprecated
-    public static Thunk _begin(
-            Environment e,
-            Cons body,
-            Cont<FirstClassObject> c )
-                    throws RuntimeX
-    {
-        return _begin(
-                e,
-                body,
-                Cons.NIL,
-                c );
-    }
-
-    /**
-     * Last phase of do iteration binding.
-     *
-     * @param e The environment receiving the bindings.
-     * @param toBind The bindings to perform.
-     * @param c The continuation receiving finally the environment
-     * that contains the rebound bindings.
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _bindDoFinish(
-            Environment e,
-            Cons toBind,
-            Cont<Environment> c )
-    {
-        return () -> {
-            if ( Cons.NIL == toBind )
-                return c.accept( e );
-
-            Cons current =
-                    Scut.as( Cons.class, toBind.getCar() );
-            Symbol variable =
-                    Scut.as( Symbol.class, current.getCar() );
-            FirstClassObject value =
-                    current.getCdr();
-
-            e.assign(
-                    variable,
-                    value );
-
-            return _bindDoFinish(
-                    e,
-                    Scut.as( Cons.class, toBind.getCdr() ),
-                    c );
-        };
     }
 
     /**
@@ -574,50 +340,6 @@ public class Primitives
                     variable,
                     value,
                     ignored -> _bindDoFinish2( ctx, remaining, c ) );
-        };
-    }
-
-    /**
-     * Performs the iteration step bindings of a do expression.
-     *
-     * @param e The environment finally receiving the results.
-     * @param bindings The list of bindings to process.
-     * Format is like {@code ((<variable1> <init1>) ...)}.
-     * @param temporaryBound A list of (symbol, value) pairs holding
-     * the evaluation results.
-     * @param c A continuation that receives the extended environment.
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _bindDo(
-            Environment e,
-            Cons bindings,
-            Cons temporaryBound,
-            Cont<Environment> c )
-    {
-        return () -> {
-            if ( bindings == Cons.NIL )
-                return _bindDoFinish( e, temporaryBound, c );
-
-            Cons current =
-                    Scut.as( Cons.class, bindings.getCar() );
-            Symbol variable =
-                    Scut.as( Symbol.class, current.listRef(0) );
-            FirstClassObject init =
-                    current.listRef(1);
-
-            Cont<FirstClassObject> evalResult = fco -> {
-                return _bindDo(
-                        e,
-                        (Cons)bindings.getCdr(),
-                        new Cons( new Cons( variable, fco ), temporaryBound ),
-                        c );
-            };
-
-            return _eval(
-                    e,
-                    init,
-                    evalResult );
         };
     }
 
@@ -664,48 +386,6 @@ public class Primitives
                     ctx,
                     init,
                     evalResult );
-        };
-    }
-
-    /**
-     * Performs variable binding for the {@code let...} syntax.
-     *
-     * @param eval The environment used to evaluate the {@code <init>} expressions.
-     * @param extended The environment receiving the bound values.
-     * @param bindings The list of bindings to process.
-     * Format is like {@code ((<variable1> <init1>) ...)}.
-     * @param c A continuation that receives the extended environment.
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _bind(
-            Environment eval,
-            Environment extended,
-            Cons bindings,
-            Cont<Environment> c )
-    {
-        return () -> {
-            if ( bindings == Cons.NIL )
-                return c.accept( extended );
-
-            Cons bindingElement = (Cons)bindings.getCar();
-            Symbol variable = (Symbol)bindingElement.listRef(0);
-            FirstClassObject init = bindingElement.listRef(1);
-
-            Cons next = Scut.as( Cons.class, bindings.getCdr() );
-
-            return _eval(
-                    eval,
-                    init,
-                    result -> _define(
-                            extended,
-                            variable,
-                            result,
-                            value -> _bind(
-                                    eval,
-                                    extended,
-                                    next,
-                                    c ) ) );
         };
     }
 
@@ -783,47 +463,6 @@ public class Primitives
     }
 
     /**
-     * (
-     *   ((a b) (init1))
-     *   ((c d) (init2))
-     * )
-     */
-    @Deprecated
-    public static Thunk _bindValues(
-            Environment e,
-            Environment extended,
-            Cons bindings,
-            Cont<Environment> c )
-    {
-        return () -> {
-            if ( bindings == Cons.NIL )
-                return c.accept( extended );
-
-            Cons currentBinding =
-                    Scut.as( Cons.class, bindings.getCar());
-            Cons remainingBindings =
-                    Scut.as( Cons.class, bindings.getCdr());
-            Cons values =
-                    Scut.as( Cons.class, currentBinding.listRef(0) );
-            FirstClassObject init =
-                    currentBinding.listRef(1);
-
-            return Primitives._eval(
-                    e,
-                    init,
-                    result -> _defineValues(
-                            extended,
-                            values,
-                            result,
-                            ignored -> _bindValues(
-                                    e,
-                                    extended,
-                                    remainingBindings,
-                                    c ) ) );
-        };
-    }
-
-    /**
      * Performs variable binding for the {@code let-values} syntax.
      * <pre>
      * (
@@ -872,28 +511,6 @@ public class Primitives
                                     remainingBindings,
                                     c ) ) );
         };
-    }
-
-    @Deprecated
-    public static Thunk _let_values(
-            Environment current,
-            Environment extended,
-            Cons bindings,
-            Cons body,
-            Cont<FirstClassObject> c )
-    {
-        // Process the body with the extended environment.
-        Cont<Environment> begin =
-                ext -> _begin(
-                        ext,
-                        body,
-                        c );
-
-        return () -> _bindValues(
-                current,
-                extended,
-                bindings,
-                begin );
     }
 
     /**
@@ -1187,61 +804,6 @@ public class Primitives
     /**
      * The iteration step of a do syntax.
      *
-     * @param e The environment used for evaluation.
-     * @param test
-     * @param steps
-     * @param commands
-     * @param c
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _iteration(
-            Environment e,
-            Cons test,
-            Cons steps,
-            Cons commands,
-            Cont<FirstClassObject> c
-            )
-    {
-        Cont<FirstClassObject> finish =
-                trueValue -> _begin(
-                        e,
-                        (Cons)test.getCdr(),
-                        trueValue,
-                        c );
-
-        Cont<Environment> restart =
-                unused -> _iteration(
-                        e,
-                        test,
-                        steps,
-                        commands,
-                        c );
-
-        Cont<FirstClassObject> loopInit =
-                unused -> _bindDo(
-                        e,
-                        steps,
-                        Cons.NIL,
-                        restart );
-
-        // Process the command list.
-        Cont<FirstClassObject> loopPerform =
-                falseValue -> _begin(
-                        e,
-                        commands,
-                        Cons.NIL,
-                        loopInit );
-        return _if(
-                e,
-                test.getCar(),
-                finish,
-                loopPerform );
-    }
-
-    /**
-     * The iteration step of a do syntax.
-     *
      * @param ctx The evaluation context.
      * @param test The test and result expressions.
      * @param steps The variable steps.
@@ -1291,31 +853,6 @@ public class Primitives
                 test.getCar(),
                 finish,
                 loopPerform );
-    }
-
-    @Deprecated
-    public static Thunk _do(
-            Environment e,
-            Cons inits,
-            Cons steps,
-            Cons test,
-            Cons commands,
-            Cont<FirstClassObject> c )
-    {
-        Cont<Environment> iteration =
-                ext -> _iteration(
-                        ext,
-                        test,
-                        steps,
-                        commands,
-                        c );
-
-        return _bind(
-                e,
-                // TODO ENV_EXTEND
-                e.extend( Symbol.createObject( "x_do" ) ),
-                inits,
-                iteration );
     }
 
     /**

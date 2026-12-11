@@ -67,27 +67,6 @@ public class PrimitivesTest extends ScreamBaseTest
     }
 
     @Test
-    @Deprecated
-    public void _defineSymbols() throws Exception
-    {
-        var env = makeEnvironment();
-
-        Cons expected = Scut.as( Cons.class, parse( "(a b c d e f)" ) );
-
-        var result = cont().toStack(
-                cont -> Primitives._defineSymbols(
-                        env,
-                        expected,
-                        i313,
-                        next -> cont.accept( next ) ) );
-
-        assertEquals( env, result );
-        for ( var symbol : expected )
-            assertEqualq( i313, env.get( symbol.as( Symbol.class ) ) );
-        assertEquals( expected.length(), env.size() );
-    }
-
-    @Test
     public void _defineSymbols2() throws Exception
     {
         var env = makeEnvironment();
@@ -108,50 +87,6 @@ public class PrimitivesTest extends ScreamBaseTest
         for ( var symbol : expected )
             assertEqualq( i313, env.get( symbol.as( Symbol.class ) ) );
         assertEquals( expected.length(), env.size() );
-    }
-
-    @Test
-    @Deprecated
-    public void _if_true() throws Exception
-    {
-        Environment env =
-                makeEnvironment();
-
-        // Everything is true, but false.
-
-        assertEqualq(
-                bTrue,
-                cont().toStack(
-                        cont -> Primitives._if(
-                                env,
-                                bTrue,
-                                trueResult -> cont.accept( trueResult ),
-                                falseResult -> cont.accept( s("error") ) ) ) );
-        assertEqualq(
-                Cons.NIL,
-                cont().toStack(
-                        cont -> Primitives._if(
-                                env,
-                                Cons.NIL,
-                                trueResult -> cont.accept( trueResult ),
-                                falseResult -> cont.accept( s("error") ) ) ) );
-        assertEqualq(
-                i313,
-                cont().toStack(
-                        cont -> Primitives._if(
-                                env,
-                                i313,
-                                trueResult -> cont.accept( trueResult ),
-                                falseResult -> cont.accept( s("error") ) ) ) );
-        env.define( s313, s313 );
-        assertEqualq(
-                s313,
-                cont().toStack(
-                        cont -> Primitives._if(
-                                env,
-                                s313,
-                                trueResult -> cont.accept( trueResult ),
-                                falseResult -> cont.accept( s("error") ) ) ) );
     }
 
     private FirstClassObject _eval2( Environment env, FirstClassObject fco )
@@ -471,85 +406,6 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEqualq( i(2), _define2( child, s("a"), i(2) ) );
         assertEqualq( i(2), child.get( s("a") ) );
         assertEqualq( i313, env.get( s("a") ) );
-    }
-
-    @Test
-    @Deprecated
-    public void _if_false() throws Exception
-    {
-        Environment env =
-                makeEnvironment();
-
-        var result = cont().toStack(
-                cont -> Primitives._if(
-                        env,
-                        bFalse,
-                        trueResult -> cont.accept( s("error") ),
-                        falseResult -> cont.accept( falseResult ) ) );
-
-        assertEquals( bFalse, result );
-    }
-
-    @Test
-    @Deprecated
-    public void defineList() throws Exception
-    {
-        Environment e = new Environment( getClass().getSimpleName() );
-
-        Cons expected = Scut.as( Cons.class, parse( "(a b c)" ) );
-
-        var result = cont().toStack(
-                cont -> Primitives._defineList(
-                        e,
-                        expected,
-                        Scut.as( Cons.class, parse( "(1 2 3)" ) ),
-                        env -> cont.accept( env ) ) );
-
-        assertEqualq( e, result );
-        assertEqualq( e.get( s("a") ), i(1) );
-        assertEqualq( e.get( s("b") ), i(2) );
-        assertEqualq( e.get( s("c") ), i(3) );
-    }
-
-    @Test
-    @Deprecated
-    public void defineList_lessValuesThanSymbols() throws Exception
-    {
-        Environment e = makeEnvironment();
-
-        Cons expected = Scut.as( Cons.class, parse( "(a b)" ) );
-
-        var result = cont().toStack(
-                cont -> Primitives._defineList(
-                        e,
-                        expected,
-                        Scut.as( Cons.class, parse( "(1)" ) ),
-                        env -> cont.accept( env ) ) );
-
-        assertEqualq( e, result );
-        assertEqualq( e.get( s("a") ), i(1) );
-        assertEqualq( e.get( s("b") ), Cons.NIL );
-    }
-
-    @Test
-    @Deprecated
-    public void defineList_moreValues() throws Exception
-    {
-        Environment e =
-                makeEnvironment();
-        Cons expected =
-                Scut.as( Cons.class, parse( "(a b)" ) );
-
-        var result = cont().toStack(
-                cont -> Primitives._defineList(
-                        e,
-                        expected,
-                        Scut.as( Cons.class, parse( "(1 2 3 4 5)" ) ),
-                        env -> cont.accept( env ) ) );
-
-        assertEqualq( e, result );
-        assertEqualq( e.get( s("a") ), i(1) );
-        assertEqualq( e.get( s("b") ), i(2) );
     }
 
     private EvalCtx _defineList2(

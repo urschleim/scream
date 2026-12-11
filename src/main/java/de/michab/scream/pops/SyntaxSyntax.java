@@ -32,8 +32,8 @@ public class SyntaxSyntax extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -59,11 +59,11 @@ public class SyntaxSyntax extends Syntax
             var value = new Syntax(
                     parameterList,
                     body ).setName( name );
-            return Primitives._define(
-                    e,
+            return Primitives._define2(
+                    ctx,
                     name,
                     value,
-                    ignore -> c.accept( Cons.NIL ) );
+                    defined -> c.accept( defined.setValue( Cons.NIL ) ) );
         };
     }
 

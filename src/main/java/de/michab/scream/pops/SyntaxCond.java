@@ -10,7 +10,6 @@ import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Bool;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -32,8 +31,8 @@ public class SyntaxCond extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, Integer.MAX_VALUE, args );
 
@@ -54,20 +53,20 @@ public class SyntaxCond extends Syntax
         }
 
         return _cond(
-                e,
+                ctx,
                 args,
                 c);
     }
 
     private static Thunk _clause(
-            Environment e,
+            EvalCtx ctx,
             Cons clause,
-            Cont<FirstClassObject> c,
+            Cont<EvalCtx> c,
             Thunk falseBranch)
                     throws RuntimeX
     {
-        Cont<FirstClassObject> next = s -> {
-            if ( ! Bool.isTrue( s ) )
+        Cont<EvalCtx> next = s -> {
+            if ( ! Bool.isTrue( s.getValue() ) )
                 return falseBranch;
 
             Cons afterTest = (Cons)clause.getCdr();
@@ -78,30 +77,30 @@ public class SyntaxCond extends Syntax
             if ( Cons.NIL == afterTest )
                 return c.accept( s );
 
-            return Primitives._begin( e, (Cons)clause.getCdr(), c );
+            return Primitives._begin2( s, afterTest, c );
         };
 
-        return Primitives._eval(
-                e,
+        return Primitives._eval2(
+                ctx,
                 clause.getCar(),
                 next );
     }
 
     private static Thunk _cond(
-            Environment e,
+            EvalCtx ctx,
             Cons clauses,
-            Cont<FirstClassObject> c) throws RuntimeX
+            Cont<EvalCtx> c) throws RuntimeX
     {
         if ( Cons.NIL == clauses )
-            return c.accept( Cons.NIL );
+            return c.accept( ctx.setValue( Cons.NIL ) );
 
         Thunk next = () -> _cond(
-                e,
+                ctx,
                 (Cons)clauses.getCdr(),
                 c );
 
         return _clause(
-                e,
+                ctx,
                 (Cons)clauses.getCar(),
                 c,
                 next );

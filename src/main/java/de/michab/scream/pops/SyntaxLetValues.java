@@ -8,8 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
-import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -88,8 +86,8 @@ public abstract class SyntaxLetValues
     static public final Syntax letValuesSyntax = new SyntaxLetValues( "let-values" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -100,10 +98,10 @@ public abstract class SyntaxLetValues
 
             validateBindings( bindings );
 
-            return Primitives._let_values(
-                    e,
+            return Primitives._let_values2(
+                    ctx,
                     // TODO ENV_EXTEND
-                    e.extend( getName() ),
+                    ctx.getEnvironment().extend( getName() ),
                     bindings,
                     body,
                     c);
@@ -116,8 +114,8 @@ public abstract class SyntaxLetValues
     static public final Syntax letAsteriskValuesSyntax = new SyntaxLetValues( "let*-values" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -129,14 +127,17 @@ public abstract class SyntaxLetValues
             validateBindings( bindings );
 
             // TODO ENV_EXTEND
-            var extended = e.extend( getName() );
+            var extended = ctx.getEnvironment().extend( getName() );
 
-            return Primitives._let_values(
-                    extended,
+            // The init expressions are evaluated in the extended environment
+            // to make previous bindings visible.  This is done in a context of
+            // its own, the caller's context is left untouched.
+            return Primitives._let_values2(
+                    new EvalCtx( extended ),
                     extended,
                     bindings,
                     body,
-                    c);
+                    result -> c.accept( ctx.setValue( result.getValue() ) ) );
         }
     };
 }

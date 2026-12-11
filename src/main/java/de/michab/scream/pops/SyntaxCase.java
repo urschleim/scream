@@ -72,8 +72,8 @@ public class SyntaxCase extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -95,7 +95,7 @@ public class SyntaxCase extends Syntax
         }
 
         return _case(
-                e,
+                ctx,
                 key,
                 clauses,
                 c);
@@ -103,75 +103,73 @@ public class SyntaxCase extends Syntax
 
     /**
      *
-     * @param e
+     * @param ctx The evaluation context.
      * @param key the evaluated key.
      * @param clauses The remaining clauses.  May be nil.
-     * @param datums The datum list of the current clause. nil if no clauses remain.
-     * @param body the expressions of the current clause.
-     * @param c
-     * @return
+     * @param c Receives the context holding the result.
+     * @return A thunk.
      * @throws RuntimeX
      */
     private static Thunk _caseImpl(
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject key,
             Cons clauses,
-            Cont<FirstClassObject> c) throws RuntimeX
+            Cont<EvalCtx> c) throws RuntimeX
     {
         if ( Cons.NIL == clauses )
-            return c.accept( Cons.NIL );
+            return c.accept( ctx.setValue( Cons.NIL ) );
 
         var currentClause = Scut.as( Cons.class, clauses.getCar() );
 
         if ( Symbol.createObject( "else" ).equals( currentClause.getCar() ))
         {
-            return Primitives._begin(
-                    e,
+            return Primitives._begin2(
+                    ctx,
                     Scut.as( Cons.class, currentClause.getCdr() ),
                     c );
         }
         var datums = Scut.as( Cons.class, currentClause.getCar() );
         if ( Bool.isTrue( datums.member( key ) ) )
         {
-            return Primitives._begin(
-                    e,
+            return Primitives._begin2(
+                    ctx,
                     Scut.as( Cons.class, currentClause.getCdr() ),
                     c );
         }
 
         return _caseImpl(
-                e,
+                ctx,
                 key,
                 (Cons)clauses.getCdr(),
                 c );
     }
 
     private static Thunk _thunked_caseImpl(
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject key,
             Cons clauses,
-            Cont<FirstClassObject> c)
+            Cont<EvalCtx> c)
     {
-        return () -> _caseImpl( e, key, clauses, c );
+        return () -> _caseImpl( ctx, key, clauses, c );
     }
 
     private static Thunk _case(
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject key,
             Cons clauses,
-            Cont<FirstClassObject> c) throws RuntimeX
+            Cont<EvalCtx> c) throws RuntimeX
     {
         if ( Cons.NIL == clauses )
-            return c.accept( Cons.NIL );
+            return c.accept( ctx.setValue( Cons.NIL ) );
 
-        Cont<FirstClassObject> next = result -> _thunked_caseImpl(
-                e,
+        Cont<EvalCtx> next = result -> _thunked_caseImpl(
                 result,
+                result.getValue(),
                 clauses,
                 c );
 
-        return Primitives._eval(
-                e,
+        return Primitives._eval2(
+                ctx,
                 key,
                 next );
     }

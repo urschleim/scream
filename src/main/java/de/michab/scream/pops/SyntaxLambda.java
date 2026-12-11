@@ -8,7 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -28,8 +27,8 @@ public final class SyntaxLambda extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
         var formals = args.listRef( 0 );
@@ -37,7 +36,8 @@ public final class SyntaxLambda extends Syntax
         var body = Scut.as( Cons.class,args.getCdr() );
 
         return c.accept(
-                new Procedure( e, formals, body ) );
+                ctx.setValue(
+                        new Procedure( ctx.getEnvironment(), formals, body ) ) );
     }
 
     /**

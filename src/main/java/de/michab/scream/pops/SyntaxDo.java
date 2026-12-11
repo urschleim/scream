@@ -8,7 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -73,8 +72,8 @@ public class SyntaxDo extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -92,8 +91,8 @@ public class SyntaxDo extends Syntax
         checkArgumentCount( 1, Integer.MAX_VALUE, test );
 
 
-        return Primitives._do(
-                        e,
+        return Primitives._do2(
+                        ctx,
                         (Cons)setup.getCar(),
                         (Cons)setup.getCdr(),
                         test,
