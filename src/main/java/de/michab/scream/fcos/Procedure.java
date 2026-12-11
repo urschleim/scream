@@ -6,9 +6,12 @@
 package de.michab.scream.fcos;
 
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
+import de.michab.scream.pops.EvalCtxAdapter;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Scut;
 
 /**
  * Represents a Scheme procedure.
@@ -36,6 +39,12 @@ public class Procedure
     private Environment _context;
 
     /**
+     * {@code true} if the body of this procedure is implemented in Java by
+     * overriding the old-style {@code _executeImpl(Environment, Cons, Cont)}.
+     */
+    private final boolean _javaDefined;
+
+    /**
      * A constructor for Java-defined procedures.
      *
      * @param name The symbolic name for the new procedure.
@@ -45,6 +54,7 @@ public class Procedure
         super( Symbol.createObject( name ) );
 
         _closure = closure;
+        _javaDefined = true;
     }
 
     /**
@@ -64,6 +74,7 @@ public class Procedure
         super( args, body );
 
         _closure = closure;
+        _javaDefined = false;
     }
 
     /**
@@ -77,15 +88,40 @@ public class Procedure
      * @throws RuntimeX
      */
     @Override
+    @Deprecated
     public final Thunk execute( Environment e, Cons args, Cont<FirstClassObject> c )
         throws RuntimeX
     {
-        _context = e;
-
-        return Primitives._evalCons(
-                e,
+        return execute2(
+                new EvalCtx( e ),
                 args,
-                evaluated -> apply( evaluated, c ) );
+                new EvalCtxAdapter( c ) );
+    }
+
+    /**
+     * Evaluates the arguments in the environment of the received context and
+     * executes the Procedure.
+     *
+     * @param ctx The context whose environment is used for argument
+     * evaluation.
+     * @param args The arguments for the execution.
+     * @param c Receives the context holding the result.
+     * @return A thunk.
+     * @throws RuntimeX
+     */
+    @Override
+    protected final Thunk execute2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        throws RuntimeX
+    {
+        _context = ctx.getEnvironment();
+
+        return Primitives._evalCons2(
+                ctx,
+                args,
+                evaluated -> apply2(
+                        ctx,
+                        Scut.as( Cons.class, evaluated.getValue() ),
+                        c ) );
     }
 
     /**
@@ -104,13 +140,49 @@ public class Procedure
      * @return A thunk.
      * @throws RuntimeX
      */
+    @Deprecated
     public Thunk apply( Cons args, Cont<FirstClassObject> c  )
             throws RuntimeX
     {
-        return _executeImpl(
-                _closure,
+        // Java-defined procedures are still old-style.
+        if ( _javaDefined )
+            return _executeImpl(
+                    _closure,
+                    args,
+                    c );
+
+        return apply2(
+                new EvalCtx( _closure ),
                 args,
-                c );
+                new EvalCtxAdapter( c ) );
+    }
+
+    /**
+     * Executes this Procedure with the passed arguments.
+     * The arguments are expected to be already evaluated.  The procedure is
+     * executed in its closure, the environment of the passed context is
+     * neither used nor modified.
+     *
+     * @param ctx The context receiving the result.
+     * @param args The already evaluated arguments.
+     * @param c Receives the passed context holding the result.
+     * @return A thunk.
+     * @throws RuntimeX
+     */
+    public Thunk apply2( EvalCtx ctx, Cons args, Cont<EvalCtx> c  )
+            throws RuntimeX
+    {
+        // Java-defined procedures are still old-style.  They implement
+        // either the old apply or _executeImpl.
+        if ( _javaDefined )
+            return apply(
+                    args,
+                    result -> c.accept( ctx.setValue( result ) ) );
+
+        return _executeImpl2(
+                new EvalCtx( _closure ),
+                args,
+                result -> c.accept( ctx.setValue( result.getValue() ) ) );
     }
 
     /**
