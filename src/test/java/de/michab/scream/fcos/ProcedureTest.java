@@ -99,14 +99,14 @@ public class ProcedureTest extends ScreamBaseTest
     {
         var env = makeEnvironment();
 
-        // Implements the body in _executeImpl.
+        // Implements the body in _executeImpl2.
         var executeImpl = new Procedure( "executeImpl", env )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c ) throws RuntimeX
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c ) throws RuntimeX
             {
-                return c.accept( args.getCar() );
+                return c.accept( ctx.setValue( args.getCar() ) );
             }
         };
         assertEqualq( i( 7 ), apply2( executeImpl, env, "(7)" ).getValue() );

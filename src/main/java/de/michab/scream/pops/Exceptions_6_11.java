@@ -35,8 +35,8 @@ public abstract class Exceptions_6_11
         return new Procedure( "with-exception-handler", closure )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                 throws RuntimeX
             {
                 checkArgumentCount( 2, args );
@@ -63,7 +63,7 @@ public abstract class Exceptions_6_11
                         final Continuation continuableContinuation =
                                 (Continuation)rx.getArgument( 0 );
 
-                        Cont<FirstClassObject> _exit = result -> {
+                        Cont<EvalCtx> _exit = result -> {
                             return () -> {
                                 if ( continuableContinuation == null )
                                     throw Raise.mNotContinuable();
@@ -74,7 +74,8 @@ public abstract class Exceptions_6_11
                             };
                         };
 
-                        return handler.apply(
+                        return handler.apply2(
+                                ctx,
                                 (Cons)rx.getArgument(1),
                                 _exit );
                     }
@@ -84,7 +85,8 @@ public abstract class Exceptions_6_11
 
                 ScreamEvaluator.CONT2.get().pushExceptionHandler( _handler );
 
-                return thunk.apply(
+                return thunk.apply2(
+                        ctx,
                         Cons.NIL,
                         // This is the continuation taken if the
                         // thunk terminated without throwing.
@@ -101,14 +103,14 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 // Non-continuable.
-                return () ->  { throw Raise.mRaise( null, args ); };
+                return () ->  { throw Raise.mRaise( args ); };
             }
         };
     }
@@ -118,14 +120,14 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise-continuable", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 // Continuable.
-                return () ->  { throw Raise.mRaise( c, args ); };
+                return () ->  { throw Raise.mRaise( ctx, c, args ); };
             }
         };
     }
@@ -139,7 +141,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "error", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -156,7 +158,7 @@ public abstract class Exceptions_6_11
                 if ( splitMessage.length == 1 )
                 {
                     RuntimeX result = new RuntimeX(
-                            e.getName(),
+                            closure().getName(),
                             message,
                             irritants );
 

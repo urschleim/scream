@@ -573,15 +573,10 @@ public class Primitives
         // that keeps the evaluation results
         // and *then* creates and updates a new environment.
         Cont<EvalCtx> begin =
-                bound -> {
-                    // Keeps the deprecated interpreter register in sync until
-                    // continuations no longer depend on it.
-                    REGS.CENV( bound.getEnvironment() );
-                    return _begin2(
+                bound -> _begin2(
                         _detach( bound, original ),
                         body,
                         _rejoin( ctx, c ) );
-                };
 
         return _bind2(
                 ctx,
@@ -846,18 +841,17 @@ public class Primitives
 
             Cons next = Scut.as( Cons.class, remaining.getCdr() );
 
-            // The procedure does not yet support evaluation contexts, so the
-            // result is received as a plain value.
-            Cont<FirstClassObject> step = r -> {
+            Cont<EvalCtx> step = r -> {
                 return _map2(
                         ctx,
                         procedure,
-                        new Cons( r, results ),
+                        new Cons( r.getValue(), results ),
                         next,
                         result );
             };
 
-            return procedure.apply(
+            return procedure.apply2(
+                    ctx,
                     new Cons( remaining.getCar() ),
                     step );
             };

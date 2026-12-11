@@ -11,7 +11,6 @@ import java.util.Set;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.pops.EvalCtxAdapter;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -391,21 +390,12 @@ public abstract class Operation
                 env -> Primitives._begin2( env, _body, Primitives.resetEnvironment(
                     originalEnv, c ) ) );
     }
-    @Deprecated
-    protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
-            throws RuntimeX
-    {
-        return _executeImpl2(
-                new EvalCtx( e ),
-                args,
-                new EvalCtxAdapter( c ) );
-    }
 
     /**
      * Holds the function implementation. This must be only overridden by the
      * implementation of Procedure.
      *
-     * @param e
+     * @param ctx
      * @param args
      * @param c
      * @return
@@ -418,26 +408,6 @@ public abstract class Operation
                     throws RuntimeX
     {
         return _executeImpl2( ctx, args, c );
-    }
-
-    /**
-     * Holds the function implementation. This must be only overridden by the
-     * implementation of Procedure.
-     *
-     * @param e
-     * @param args
-     * @param c
-     * @return
-     * @throws RuntimeX
-     */
-    @Deprecated
-    protected Thunk execute(
-            Environment e,
-            Cons args,
-            Cont<FirstClassObject> c )
-                    throws RuntimeX
-    {
-        return _executeImpl( e, args, c );
     }
 
     /**

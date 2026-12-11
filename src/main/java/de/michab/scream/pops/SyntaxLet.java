@@ -122,12 +122,12 @@ public abstract class SyntaxLet
             extended.define( variable, pbody );
 
             // Receives the context holding the list of init expressions and
-            // calls the body.  Procedures do not yet support evaluation
-            // contexts, so the result is received as a plain value.
+            // calls the body.
             Cont<EvalCtx> exec = initList -> {
-                return pbody.apply(
+                return pbody.apply2(
+                        ctx,
                         Scut.as( Cons.class, initList.getValue() ),
-                        result -> c.accept( ctx.setValue( result ) ) );
+                        c );
             };
 
             // Pulls the init expressions out of the bindings and

@@ -7,7 +7,6 @@ package de.michab.scream.fcos;
 
 import de.michab.scream.RuntimeX;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.pops.EvalCtxAdapter;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -40,7 +39,7 @@ public class Procedure
 
     /**
      * {@code true} if the body of this procedure is implemented in Java by
-     * overriding the old-style {@code _executeImpl(Environment, Cons, Cont)}.
+     * overriding {@code _executeImpl2}.
      */
     private final boolean _javaDefined;
 
@@ -78,27 +77,6 @@ public class Procedure
     }
 
     /**
-     * Evaluates the arguments in the received environment and executes
-     * the Procedure.
-     *
-     * @param e The environment used for argument evaluation.
-     * @param args The arguments for the execution.
-     * @param c Receives the result.
-     * @return A thunk.
-     * @throws RuntimeX
-     */
-    @Override
-    @Deprecated
-    public final Thunk execute( Environment e, Cons args, Cont<FirstClassObject> c )
-        throws RuntimeX
-    {
-        return execute2(
-                new EvalCtx( e ),
-                args,
-                new EvalCtxAdapter( c ) );
-    }
-
-    /**
      * Evaluates the arguments in the environment of the received context and
      * executes the Procedure.
      *
@@ -126,34 +104,11 @@ public class Procedure
 
     /**
      * Executes this Procedure with the passed arguments.
-     * The arguments are expected to be already evaluated.
-     * No environment needed since the Procedure is executed
-     * in its closure.  The environment at the call site is available
-     * via {@link #context()}.
-     * <p>
-     * Java-defined procedures implement their body by overriding
-     * {@code _executeImpl(Environment, Cons, Cont)} (see {@link Operation}).
-     *
-     * @param args The already evaluated arguments.
-     * @param c The result.
-     * @return A thunk.
-     * @throws RuntimeX
-     */
-    @Deprecated
-    public final Thunk apply( Cons args, Cont<FirstClassObject> c  )
-            throws RuntimeX
-    {
-        return apply2(
-                new EvalCtx( _closure ),
-                args,
-                new EvalCtxAdapter( c ) );
-    }
-
-    /**
-     * Executes this Procedure with the passed arguments.
-     * The arguments are expected to be already evaluated.  The procedure is
-     * executed in its closure, the environment of the passed context is
-     * neither used nor modified.
+     * The arguments are expected to be already evaluated.  A Scheme-defined
+     * procedure is executed in its closure, the environment of the passed
+     * context is neither used nor modified.  A Java-defined procedure is
+     * executed directly in the passed context.  The environment at the call
+     * site is available via {@link #context()}.
      *
      * @param ctx The context receiving the result.
      * @param args The already evaluated arguments.
@@ -164,13 +119,8 @@ public class Procedure
     public Thunk apply2( EvalCtx ctx, Cons args, Cont<EvalCtx> c  )
             throws RuntimeX
     {
-        // Java-defined procedures are still old-style.  Their body is
-        // implemented in _executeImpl.
         if ( _javaDefined )
-            return _executeImpl(
-                    _closure,
-                    args,
-                    result -> c.accept( ctx.setValue( result ) ) );
+            return _executeImpl2( ctx, args, c );
 
         return _executeImpl2(
                 new EvalCtx( _closure ),

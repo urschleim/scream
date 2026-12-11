@@ -6,8 +6,8 @@
 package de.michab.scream.fcos;
 
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
-import de.michab.scream.pops.REGS;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 import de.michab.scream.util.Scut;
@@ -18,29 +18,43 @@ import de.michab.scream.util.Scut;
  *
  * @author micbinz
  */
-public class Continuation extends Procedure implements Cont<FirstClassObject>
+public class Continuation extends Procedure implements Cont<EvalCtx>
 {
-    private final Cont<FirstClassObject> _cont;
+    private final EvalCtx _ctx;
+    private final Environment _environment;
+    private final Cont<EvalCtx> _cont;
 
     /**
      * Create an instance.
      *
+     * @param ctx The context at the point of capture.  Resuming the
+     * continuation recreates its environment.
      * @param continuation The continuation to execute.
      */
     public Continuation(
-            Cont<FirstClassObject> continuation,
-            Environment closure )
+            EvalCtx ctx,
+            Cont<EvalCtx> continuation )
     {
-        super( "callcc", closure );
+        super( "callcc", ctx.getEnvironment() );
 
+        _ctx = ctx;
+        _environment = ctx.getEnvironment();
         _cont = continuation;
     }
-    public Continuation(
-            Cont<FirstClassObject> continuation)
-    {
-        super( "callcc", REGS.CENV().copy() );
 
-        _cont = continuation;
+    /**
+     * Resumes the captured computation.
+     *
+     * @param value The value passed to the continuation.
+     * @return A thunk.
+     * @throws RuntimeX
+     */
+    private Thunk resume( FirstClassObject value ) throws RuntimeX
+    {
+        // Recreates the original environment.
+        _ctx.setEnvironment( _environment );
+
+        return _cont.accept( _ctx.setValue( value ) );
     }
 
     /**
@@ -51,10 +65,10 @@ public class Continuation extends Procedure implements Cont<FirstClassObject>
         return new Procedure( "call-with-current-continuation", e )
         {
             @Override
-            protected Thunk _executeImpl(
-                    Environment e,
+            protected Thunk _executeImpl2(
+                    EvalCtx ctx,
                     Cons args,
-                    Cont<FirstClassObject> c )
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
@@ -63,10 +77,10 @@ public class Continuation extends Procedure implements Cont<FirstClassObject>
                         Procedure.class,
                         args.getCar() );
 
-                return proc.execute(
-                        e,
+                return proc.apply2(
+                        ctx,
                         Cons.create(
-                                new Continuation( c ) ),
+                                new Continuation( ctx, c ) ),
                         c );
             }
         };
@@ -81,10 +95,10 @@ public class Continuation extends Procedure implements Cont<FirstClassObject>
         {
 
             @Override
-            protected Thunk _executeImpl(
-                    Environment e,
+            protected Thunk _executeImpl2(
+                    EvalCtx ctx,
                     Cons args,
-                    Cont<FirstClassObject> c )
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
 
@@ -99,35 +113,31 @@ public class Continuation extends Procedure implements Cont<FirstClassObject>
 
                 Cont<Cons> branch = values ->
                 {
-                    return consumer.execute(
-                            e,
+                    return consumer.apply2(
+                            ctx,
                             values,
                             c );
                 };
 
-                return producer.execute(
-                        e,
+                return producer.apply2(
+                        ctx,
                         Cons.NIL,
-                        values -> Primitives._cast(
+                        result -> Primitives._cast(
                                 Cons.class,
-                                values,
+                                result.getValue(),
                                 branch ) );
             }
         };
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
-        var values = args.length() == 1 ?
-                args.getCar() :
-                args;
-
-        // Recreates the original environment.
-        REGS.CENV( closure() );
-
-        return _cont.accept( values );
+        return resume(
+                args.length() == 1 ?
+                        args.getCar() :
+                        args );
     }
 
     /**
@@ -149,8 +159,8 @@ public class Continuation extends Procedure implements Cont<FirstClassObject>
     }
 
     @Override
-    public Thunk accept( FirstClassObject result ) throws RuntimeX
+    public Thunk accept( EvalCtx result ) throws RuntimeX
     {
-        return _cont.accept( result );
+        return resume( result.getValue() );
     }
 }
