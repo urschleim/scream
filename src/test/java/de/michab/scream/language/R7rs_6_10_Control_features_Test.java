@@ -315,6 +315,26 @@ public class R7rs_6_10_Control_features_Test extends ScreamBaseTest
     }
 
     /**
+     * mondo-bizarro
+     * @throws Exception
+     */
+    @Test
+    public void call_cc__r7rs_4() throws Exception
+    {
+        var result = scriptEngine().evalFco(
+            """
+            (define (mondo-bizarro)
+                (let ((k (call-with-current-continuation (lambda (c) c))))
+                (display 1)
+                (call-with-current-continuation (lambda (c) (k c)))
+                (display 2)
+                (call-with-current-continuation (lambda (c) (k c)))
+                (display 3)))
+            """ );
+        assertEquals( str("11213"), result );
+    }
+
+    /**
      * Leave a pending computation.
      */
     @Test
