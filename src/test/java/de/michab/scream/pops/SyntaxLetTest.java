@@ -117,6 +117,45 @@ public class SyntaxLetTest extends ScreamBaseTest
         t.expectError( "od", Code.SYMBOL_NOT_DEFINED );
     }
 
+    /**
+     * A continuation captured in an init expression creates a new frame when
+     * it is re-entered, i.e. closures created by different entries do not
+     * share their bindings.
+     */
+    @Test
+    public void letReentryCreatesNewFrame() throws Exception
+    {
+        expectFco(
+                """
+                (define (test)
+                  (let ((fs '()) (k #f) (count 0))
+                    (let ((a (call/cc (lambda (c) (set! k c) 1))))
+                      (set! fs (cons (lambda () a) fs))
+                      (set! count (+ count 1))
+                      (if (< count 3) (k (+ count 10))))
+                    (map (lambda (f) (f)) fs)))
+                (test)
+                """,
+                "(12 11 1)" );
+    }
+
+    @Test
+    public void letAsteriscReentryCreatesNewFrame() throws Exception
+    {
+        expectFco(
+                """
+                (define (test)
+                  (let ((fs '()) (k #f) (count 0))
+                    (let* ((a (call/cc (lambda (c) (set! k c) 1))) (b a))
+                      (set! fs (cons (lambda () b) fs))
+                      (set! count (+ count 1))
+                      (if (< count 3) (k (+ count 10))))
+                    (map (lambda (f) (f)) fs)))
+                (test)
+                """,
+                "(12 11 1)" );
+    }
+
     @Test
     public void letAsteriscExists() throws Exception
     {

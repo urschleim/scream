@@ -161,8 +161,7 @@ public abstract class SyntaxLet
 
             return Primitives._let(
                     ctx,
-                    // TODO ENV_EXTEND
-                    ctx.getEnvironment().extend( getName() ),
+                    getName(),
                     bindings,
                     body,
                     c);
@@ -190,18 +189,12 @@ public abstract class SyntaxLet
 
             validateBindings( bindings );
 
-            // TODO ENV_EXTEND
-            var extended = ctx.getEnvironment().extend( getName() );
-
-            // The init expressions are evaluated in the extended environment
-            // to make previous bindings visible.  This is done in a context of
-            // its own, the caller's context is left untouched.
-            return Primitives._let(
-                    new EvalCtx( extended ),
-                    extended,
+            return Primitives._let_star(
+                    ctx,
+                    getName(),
                     bindings,
                     body,
-                    result -> c.accept( ctx.setValue( result.getValue() ) ) );
+                    c );
         }
     };
 

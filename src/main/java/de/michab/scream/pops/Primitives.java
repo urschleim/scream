@@ -228,6 +228,37 @@ public class Primitives
     }
 
     /**
+     * Makes the list of values received by a multi-value binding.
+     *
+     * @param symbols The symbols to be bound.
+     * @param evalResult The evaluated values.  If this is a single fco, it is
+     * placed in a single element list.  If this is already a list it is not changed.
+     * @return The list of values.
+     * @throws RuntimeX If the number of values does not correspond to the
+     * number of {@code symbols}.
+     */
+    private static Cons _valueList( Cons symbols, FirstClassObject evalResult )
+            throws RuntimeX
+    {
+        // Make a list from the evaluation result.
+        Cons v_ = ! FirstClassObject.is( Cons.class, evalResult ) ?
+            // We received only a single value, transform to a
+            // single-element list.
+            new Cons( evalResult ) :
+            // Was already a list.
+            Scut.as( Cons.class, evalResult );
+
+        var receivedValueCount = v_.length();
+
+        if ( receivedValueCount != symbols.length() )
+            throw Raise.mWrongNumberOfArguments(
+                    symbols.length(),
+                    receivedValueCount );
+
+        return v_;
+    }
+
+    /**
      * Define the values for a multi-value operation.
      *
      * TODO This has been migrated to EvalCtx without further changes.
@@ -249,20 +280,7 @@ public class Primitives
             Cont<EvalCtx> c)
     {
         return () -> {
-            // Make a list from the evaluation result.
-            Cons v_ = ! FirstClassObject.is( Cons.class, evalResult ) ?
-                // We received only a single value, transform to a
-                // single-element list.
-                new Cons( evalResult ) :
-                // Was already a list.
-                Scut.as( Cons.class, evalResult );
-
-            var receivedValueCount = v_.length();
-
-            if ( receivedValueCount != symbols.length() )
-                throw Raise.mWrongNumberOfArguments(
-                        symbols.length(),
-                        receivedValueCount );
+            var v_ = _valueList( symbols, evalResult );
 
             return Primitives._defineList(
                     ctx,
@@ -390,8 +408,143 @@ public class Primitives
     }
 
     /**
-     * Performs variable binding for the {@code do}, {@code let} and
-     * {@code letrec} syntax.
+     * Performs variable binding for the {@code let} and {@code do} syntax.
+     * <p>
+     * The {@code <init>} expressions are evaluated first.  The resulting
+     * values are collected in an immutable list that is passed along the
+     * continuations.  Only after the last {@code <init>} has been evaluated
+     * a <em>new</em> environment frame is created and receives the bindings.
+     * This ensures that a continuation captured inside an {@code <init>}
+     * expression creates a new frame each time it is re-entered, and does not
+     * modify the frame created by a previous entry.
+     *
+     * @param ctx The evaluation context.
+     * @param parent The environment used to evaluate the {@code <init>}
+     * expressions.  Also the parent of the new frame.
+     * @param name The name of the new frame.
+     * @param bindings The list of bindings to process.
+     * Format is like {@code ((<variable1> <init1>) ...)}.
+     * @param c A continuation that receives the evaluation context.  Its
+     * environment is set to the new frame.
+     * @return A thunk.
+     * @see #_detach(EvalCtx, Environment)
+     */
+    private static Thunk _bind(
+            EvalCtx ctx,
+            Environment parent,
+            Symbol name,
+            Cons bindings,
+            Cont<EvalCtx> c )
+    {
+        return _bind( ctx, parent, name, bindings, Cons.NIL, c );
+    }
+
+    /**
+     * @param evaluated The (variable . value) pairs of the already
+     * evaluated bindings, in reverse order.
+     * @see #_bind(EvalCtx, Environment, Symbol, Cons, Cont)
+     */
+    private static Thunk _bind(
+            EvalCtx ctx,
+            Environment parent,
+            Symbol name,
+            Cons bindings,
+            Cons evaluated,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( bindings == Cons.NIL )
+            {
+                // TODO ENV_EXTEND
+                var frame = parent.extend( name );
+
+                for ( Cons p = Cons.reverse( evaluated ) ; p != Cons.NIL ; p = (Cons)p.getCdr() )
+                {
+                    var pair = (Cons)p.getCar();
+                    frame.define(
+                            (Symbol)pair.getCar(),
+                            pair.getCdr() );
+                }
+
+                return c.accept( ctx.setEnvironment( frame ) );
+            }
+
+            Cons bindingElement = (Cons)bindings.getCar();
+            Symbol variable = (Symbol)bindingElement.listRef(0);
+            FirstClassObject init = bindingElement.listRef(1);
+
+            Cons next = Scut.as( Cons.class, bindings.getCdr() );
+
+            return _eval(
+                    ctx.setEnvironment( parent ),
+                    init,
+                    result -> _bind(
+                            ctx,
+                            parent,
+                            name,
+                            next,
+                            new Cons(
+                                    new Cons( variable, result.getValue() ),
+                                    evaluated ),
+                            c ) );
+        };
+    }
+
+    /**
+     * Performs variable binding for the {@code let*} syntax.
+     * <p>
+     * Each binding creates a new frame whose parent is the frame of the
+     * previous binding.  The new frame is created after the {@code <init>}
+     * has been evaluated, see {@link #_bind(EvalCtx, Environment, Symbol, Cons, Cont)}.
+     *
+     * @param ctx The evaluation context.  Its environment is the one used
+     * for the first {@code <init>}.
+     * @param name The name of the new frames.
+     * @param bindings The list of bindings to process.
+     * Format is like {@code ((<variable1> <init1>) ...)}.
+     * @param c A continuation that receives the evaluation context.  Its
+     * environment is set to the last frame.
+     * @return A thunk.
+     */
+    private static Thunk _bindStar(
+            EvalCtx ctx,
+            Symbol name,
+            Cons bindings,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( bindings == Cons.NIL )
+                return c.accept( ctx );
+
+            var parent = ctx.getEnvironment();
+
+            Cons bindingElement = (Cons)bindings.getCar();
+            Symbol variable = (Symbol)bindingElement.listRef(0);
+            FirstClassObject init = bindingElement.listRef(1);
+
+            Cons next = Scut.as( Cons.class, bindings.getCdr() );
+
+            return _eval(
+                    ctx,
+                    init,
+                    result -> {
+                        // TODO ENV_EXTEND
+                        var frame = parent.extend( name );
+                        frame.define( variable, result.getValue() );
+                        return _bindStar(
+                                ctx.setEnvironment( frame ),
+                                name,
+                                next,
+                                c );
+                    } );
+        };
+    }
+
+    /**
+     * Performs variable binding for the {@code letrec} syntax.  In contrast
+     * to {@link #_bind(EvalCtx, Environment, Symbol, Cons, Cont)} the
+     * environment receiving the bindings exists before the {@code <init>}
+     * expressions are evaluated.
      *
      * @param ctx The evaluation context.  Its environment is used to evaluate
      * the {@code <init>} expressions.
@@ -403,7 +556,7 @@ public class Primitives
      * @return A thunk.
      * @see #_detach(EvalCtx, Environment)
      */
-    private static Thunk _bind(
+    private static Thunk _bindRec(
             EvalCtx ctx,
             Environment extended,
             Cons bindings,
@@ -424,7 +577,7 @@ public class Primitives
                     init,
                     result -> {
                         extended.define( variable, result.getValue() );
-                        return _bind( ctx, extended, next, c );
+                        return _bindRec( ctx, extended, next, c );
                     } );
         };
     }
@@ -471,29 +624,113 @@ public class Primitives
      * )
      * </pre>
      *
-     * @param ctx The evaluation context.  Its environment is used to evaluate
-     * the {@code <init>} expressions.
-     * @param extended The environment receiving the bound values.
+     * @param ctx The evaluation context.
+     * @param parent The environment used to evaluate the {@code <init>}
+     * expressions.  Also the parent of the new frame.
+     * @param name The name of the new frame.
      * @param bindings The list of bindings to process.
      * @param c A continuation that receives the evaluation context.  Its
-     * environment is set to the extended environment.
+     * environment is set to the new frame.
      * @return A thunk.
+     * @see #_bind(EvalCtx, Environment, Symbol, Cons, Cont)
      */
     public static Thunk _bindValues(
             EvalCtx ctx,
-            Environment extended,
+            Environment parent,
+            Symbol name,
             Cons bindings,
+            Cont<EvalCtx> c )
+    {
+        return _bindValues( ctx, parent, name, bindings, Cons.NIL, c );
+    }
+
+    /**
+     * @param evaluated The ((symbols) . (values)) pairs of the already
+     * evaluated bindings, in reverse order.
+     * @see #_bindValues(EvalCtx, Environment, Symbol, Cons, Cont)
+     */
+    private static Thunk _bindValues(
+            EvalCtx ctx,
+            Environment parent,
+            Symbol name,
+            Cons bindings,
+            Cons evaluated,
             Cont<EvalCtx> c )
     {
         return () -> {
             if ( bindings == Cons.NIL )
-                return c.accept( ctx.setEnvironment( extended ) );
+            {
+                // TODO ENV_EXTEND
+                var frame = parent.extend( name );
+
+                for ( Cons p = Cons.reverse( evaluated ) ; p != Cons.NIL ; p = (Cons)p.getCdr() )
+                {
+                    var pair = (Cons)p.getCar();
+                    _defineInto(
+                            frame,
+                            (Cons)pair.getCar(),
+                            (Cons)pair.getCdr() );
+                }
+
+                return c.accept( ctx.setEnvironment( frame ) );
+            }
 
             Cons currentBinding =
                     Scut.as( Cons.class, bindings.getCar());
             Cons remainingBindings =
                     Scut.as( Cons.class, bindings.getCdr());
-            Cons values =
+            Cons symbols =
+                    Scut.as( Cons.class, currentBinding.listRef(0) );
+            FirstClassObject init =
+                    currentBinding.listRef(1);
+
+            return Primitives._eval(
+                    ctx.setEnvironment( parent ),
+                    init,
+                    result -> _bindValues(
+                            ctx,
+                            parent,
+                            name,
+                            remainingBindings,
+                            new Cons(
+                                    new Cons(
+                                            symbols,
+                                            _valueList( symbols, result.getValue() ) ),
+                                    evaluated ),
+                            c ) );
+        };
+    }
+
+    /**
+     * Performs variable binding for the {@code let*-values} syntax.  Each
+     * binding creates a new frame, see
+     * {@link #_bindStar(EvalCtx, Symbol, Cons, Cont)}.
+     *
+     * @param ctx The evaluation context.  Its environment is the one used
+     * for the first {@code <init>}.
+     * @param name The name of the new frames.
+     * @param bindings The list of bindings to process.
+     * @param c A continuation that receives the evaluation context.  Its
+     * environment is set to the last frame.
+     * @return A thunk.
+     */
+    private static Thunk _bindValuesStar(
+            EvalCtx ctx,
+            Symbol name,
+            Cons bindings,
+            Cont<EvalCtx> c )
+    {
+        return () -> {
+            if ( bindings == Cons.NIL )
+                return c.accept( ctx );
+
+            var parent = ctx.getEnvironment();
+
+            Cons currentBinding =
+                    Scut.as( Cons.class, bindings.getCar());
+            Cons remainingBindings =
+                    Scut.as( Cons.class, bindings.getCdr());
+            Cons symbols =
                     Scut.as( Cons.class, currentBinding.listRef(0) );
             FirstClassObject init =
                     currentBinding.listRef(1);
@@ -501,16 +738,42 @@ public class Primitives
             return Primitives._eval(
                     ctx,
                     init,
-                    result -> _defineValues(
-                            new EvalCtx( extended ),
-                            values,
-                            result.getValue(),
-                            ignored -> _bindValues(
-                                    ctx,
-                                    extended,
-                                    remainingBindings,
-                                    c ) ) );
+                    result -> {
+                        var values = _valueList( symbols, result.getValue() );
+                        // TODO ENV_EXTEND
+                        var frame = parent.extend( name );
+                        _defineInto( frame, symbols, values );
+                        return _bindValuesStar(
+                                ctx.setEnvironment( frame ),
+                                name,
+                                remainingBindings,
+                                c );
+                    } );
         };
+    }
+
+    /**
+     * Defines the symbols in the passed environment.
+     *
+     * @param frame The environment receiving the definitions.
+     * @param symbols The symbols to define.
+     * @param values The values.  Must have the same length as {@code symbols}.
+     * @throws RuntimeX If the definition failed.
+     */
+    private static void _defineInto(
+            Environment frame,
+            Cons symbols,
+            Cons values )
+                    throws RuntimeX
+    {
+        while ( symbols != Cons.NIL )
+        {
+            frame.define(
+                    Scut.as( Symbol.class, symbols.getCar() ),
+                    values.getCar() );
+            symbols = Scut.as( Cons.class, symbols.getCdr() );
+            values = Scut.as( Cons.class, values.getCdr() );
+        }
     }
 
     /**
@@ -518,7 +781,7 @@ public class Primitives
      *
      * @param ctx The evaluation context.  Its environment is used for
      * the evaluation of the {@code <init>} expressions.
-     * @param extended The environment receiving the new bindings.
+     * @param name The name of the new frame.
      * @param bindings The bindings.
      * @param body The body executed after the binding phase.
      * @param c Receives the context holding the result of the body
@@ -527,25 +790,58 @@ public class Primitives
      */
     public static Thunk _let_values(
             EvalCtx ctx,
-            Environment extended,
+            Symbol name,
             Cons bindings,
             Cons body,
             Cont<EvalCtx> c )
     {
         var original = ctx.getEnvironment();
 
-        // Process the body with the extended environment.
+        // Process the body with the new frame.
         Cont<EvalCtx> begin =
                 bound -> _begin(
                         _detach( bound, original ),
                         body,
                         _rejoin( ctx, c ) );
 
-        return () -> _bindValues(
+        return _bindValues(
                 ctx,
-                extended,
+                original,
+                name,
                 bindings,
                 begin );
+    }
+
+    /**
+     * Executes a let*-values expression.
+     *
+     * @param ctx The evaluation context.  Its environment is used for
+     * the evaluation of the first {@code <init>} expression.
+     * @param name The name of the new frames.
+     * @param bindings The bindings.
+     * @param body The body executed after the binding phase.
+     * @param c Receives the context holding the result of the body
+     * evaluation.  The environment of the context is the one passed in.
+     * @return A thunk.
+     */
+    public static Thunk _let_values_star(
+            EvalCtx ctx,
+            Symbol name,
+            Cons bindings,
+            Cons body,
+            Cont<EvalCtx> c )
+    {
+        // The bindings and the body are evaluated in a context of their own.
+        var inner = new EvalCtx( ctx.getEnvironment() );
+
+        return _bindValuesStar(
+                inner,
+                name,
+                bindings,
+                bound -> _begin(
+                        bound,
+                        body,
+                        _rejoin( ctx, c ) ) );
     }
 
     /**
@@ -553,7 +849,7 @@ public class Primitives
      *
      * @param ctx The evaluation context.  Its environment is used for
      * the evaluation of the {@code <init>} expressions.
-     * @param extended The environment receiving the new bindings.
+     * @param name The name of the new frame.
      * @param bindings The bindings.
      * @param body The body executed after the binding phase.
      * @param c Receives the context holding the result of the body
@@ -562,16 +858,13 @@ public class Primitives
      */
     public static Thunk _let(
             EvalCtx ctx,
-            Environment extended,
+            Symbol name,
             Cons bindings,
             Cons body,
             Cont<EvalCtx> c )
     {
         var original = ctx.getEnvironment();
 
-        // TODO: This requires an intermediate step im the future
-        // that keeps the evaluation results
-        // and *then* creates and updates a new environment.
         Cont<EvalCtx> begin =
                 bound -> _begin(
                         _detach( bound, original ),
@@ -580,9 +873,42 @@ public class Primitives
 
         return _bind(
                 ctx,
-                extended,
+                original,
+                name,
                 bindings,
                 begin );
+    }
+
+    /**
+     * Executes a let* expression.
+     *
+     * @param ctx The evaluation context.  Its environment is used for
+     * the evaluation of the first {@code <init>} expression.
+     * @param name The name of the new frames.
+     * @param bindings The bindings.
+     * @param body The body executed after the binding phase.
+     * @param c Receives the context holding the result of the body
+     * evaluation.  The environment of the context is the one passed in.
+     * @return A thunk.
+     */
+    public static Thunk _let_star(
+            EvalCtx ctx,
+            Symbol name,
+            Cons bindings,
+            Cons body,
+            Cont<EvalCtx> c )
+    {
+        // The bindings and the body are evaluated in a context of their own.
+        var inner = new EvalCtx( ctx.getEnvironment() );
+
+        return _bindStar(
+                inner,
+                name,
+                bindings,
+                bound -> _begin(
+                        bound,
+                        body,
+                        _rejoin( ctx, c ) ) );
     }
 
     /**
@@ -617,7 +943,7 @@ public class Primitives
                         _rejoin( ctx, c ) );
 
         Cont<EvalCtx> bind =
-                env -> _bind(
+                env -> _bindRec(
                         env,
                         env.getEnvironment(),
                         bindings,
@@ -822,8 +1148,8 @@ public class Primitives
 
         return _bind(
                 ctx,
-                // TODO ENV_EXTEND
-                original.extend( Symbol.createObject( "x_do" ) ),
+                original,
+                Symbol.createObject( "x_do" ),
                 inits,
                 iteration );
     }

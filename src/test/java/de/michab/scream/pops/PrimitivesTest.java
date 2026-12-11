@@ -7,10 +7,10 @@ package de.michab.scream.pops;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import org.junit.jupiter.api.Test;
 
@@ -740,7 +740,6 @@ public class PrimitivesTest extends ScreamBaseTest
 
     private EvalCtx _bindValues2(
             Environment env,
-            Environment extended,
             String bindings )
                     throws Exception
     {
@@ -749,7 +748,8 @@ public class PrimitivesTest extends ScreamBaseTest
         EvalCtx result = new Continuation<EvalCtx>().toStack(
                 cont -> Primitives._bindValues(
                         ctx,
-                        extended,
+                        env,
+                        s("frame"),
                         Scut.as( Cons.class, parse( bindings ) ),
                         cont ) );
 
@@ -764,21 +764,21 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var iev = scriptEngine().getInteraction();
         iev.define( s("x"), i(5) );
-        var extended = iev.extend( "extended" );
 
         var result = _bindValues2(
                 iev,
-                extended,
                 "(((a b) '(1 2)) ((c) x) ((d e) '(x 4)))" );
 
-        // The context carries the extended environment.
-        assertSame( extended, result.getEnvironment() );
-        assertEqualq( i(1), extended.get( s("a") ) );
-        assertEqualq( i(2), extended.get( s("b") ) );
+        // The context carries a new frame whose parent is the original.
+        var frame = result.getEnvironment();
+        assertNotSame( iev, frame );
+        assertSame( iev, frame.getParent() );
+        assertEqualq( i(1), frame.get( s("a") ) );
+        assertEqualq( i(2), frame.get( s("b") ) );
         // The init expressions are evaluated in the original environment.
-        assertEqualq( i(5), extended.get( s("c") ) );
-        assertEqualq( s("x"), extended.get( s("d") ) );
-        assertEqualq( i(4), extended.get( s("e") ) );
+        assertEqualq( i(5), frame.get( s("c") ) );
+        assertEqualq( s("x"), frame.get( s("d") ) );
+        assertEqualq( i(4), frame.get( s("e") ) );
         // Nothing is defined in the original environment.
         assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
     }
@@ -787,30 +787,27 @@ public class PrimitivesTest extends ScreamBaseTest
     public void _bindValues2_empty() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
-        var result = _bindValues2( iev, extended, "()" );
+        var result = _bindValues2( iev, "()" );
 
-        assertSame( extended, result.getEnvironment() );
+        assertSame( iev, result.getEnvironment().getParent() );
     }
 
     @Test
     public void _bindValues2_wrongNumberOfValues() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
         RuntimeX rx =
                 assertThrows(
                         RuntimeX.class,
-                        () -> _bindValues2( iev, extended, "(((a b) '(1)))" ) );
+                        () -> _bindValues2( iev, "(((a b) '(1)))" ) );
 
         assertEquals( Code.WRONG_NUMBER_OF_ARGUMENTS, rx.getCode() );
     }
 
     private FirstClassObject _let_values2(
             Environment env,
-            Environment extended,
             String bindings,
             String body )
                     throws Exception
@@ -823,14 +820,14 @@ public class PrimitivesTest extends ScreamBaseTest
             result = new Continuation<EvalCtx>().toStack(
                     cont -> Primitives._let_values(
                             ctx,
-                            extended,
+                            s("frame"),
                             Scut.as( Cons.class, parse( bindings ) ),
                             Scut.as( Cons.class, parse( body ) ),
                             cont ) );
         }
         finally
         {
-            // The extended environment must not leak, also in case of errors.
+            // The new frame must not leak, also in case of errors.
             assertSame( env, ctx.getEnvironment() );
         }
 
@@ -845,17 +842,14 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var iev = scriptEngine().getInteraction();
         iev.define( s("x"), i(5) );
-        var extended = iev.extend( "extended" );
 
         // The body sees the bindings and the result is the last body value.
         assertEqualq(
                 i(2),
                 _let_values2(
                         iev,
-                        extended,
                         "(((a b) '(1 2)) ((c) x))",
                         "(a c b)" ) );
-        assertEqualq( i(5), extended.get( s("c") ) );
         // Nothing is defined in the original environment.
         assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
     }
@@ -867,21 +861,19 @@ public class PrimitivesTest extends ScreamBaseTest
 
         assertEqualq(
                 Cons.NIL,
-                _let_values2( iev, iev.extend( "extended" ), "(((a) 1))", "()" ) );
+                _let_values2( iev, "(((a) 1))", "()" ) );
     }
 
     @Test
     public void _let_values2_wrongNumberOfValues() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
         RuntimeX rx =
                 assertThrows(
                         RuntimeX.class,
                         () -> _let_values2(
                                 iev,
-                                extended,
                                 "(((a b) '(1)))",
                                 "(a)" ) );
 
@@ -892,7 +884,6 @@ public class PrimitivesTest extends ScreamBaseTest
     public void _let_values2_bodyErrorKeepsEnvironment() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
         // The helper checks that the environment is unchanged.
         RuntimeX rx =
@@ -900,7 +891,6 @@ public class PrimitivesTest extends ScreamBaseTest
                         RuntimeX.class,
                         () -> _let_values2(
                                 iev,
-                                extended,
                                 "(((a) 1))",
                                 "(unbound)" ) );
 
@@ -909,7 +899,6 @@ public class PrimitivesTest extends ScreamBaseTest
 
     private FirstClassObject _let2(
             Environment env,
-            Environment extended,
             String bindings,
             String body )
                     throws Exception
@@ -922,14 +911,14 @@ public class PrimitivesTest extends ScreamBaseTest
             result = new Continuation<EvalCtx>().toStack(
                     cont -> Primitives._let(
                             ctx,
-                            extended,
+                            s("frame"),
                             Scut.as( Cons.class, parse( bindings ) ),
                             Scut.as( Cons.class, parse( body ) ),
                             cont ) );
         }
         finally
         {
-            // The extended environment must not leak, also in case of errors.
+            // The new frame must not leak, also in case of errors.
             assertSame( env, ctx.getEnvironment() );
         }
 
@@ -944,11 +933,9 @@ public class PrimitivesTest extends ScreamBaseTest
     {
         var iev = scriptEngine().getInteraction();
         iev.define( s("x"), i(5) );
-        var extended = iev.extend( "extended" );
 
         // The body sees the bindings and the result is the last body value.
-        assertEqualq( i(5), _let2( iev, extended, "((a 1) (b x))", "(a b)" ) );
-        assertEqualq( i(1), extended.get( s("a") ) );
+        assertEqualq( i(5), _let2( iev, "((a 1) (b x))", "(a b)" ) );
         // Nothing is defined in the original environment.
         assertThrows( RuntimeX.class, () -> iev.get( s("a") ) );
     }
@@ -962,7 +949,7 @@ public class PrimitivesTest extends ScreamBaseTest
         // The init of y sees the outer x, not the new binding of x.
         assertEqualq(
                 i(5),
-                _let2( iev, iev.extend( "extended" ), "((x 1) (y x))", "(y)" ) );
+                _let2( iev, "((x 1) (y x))", "(y)" ) );
     }
 
     @Test
@@ -972,19 +959,18 @@ public class PrimitivesTest extends ScreamBaseTest
 
         assertEqualq(
                 Cons.NIL,
-                _let2( iev, iev.extend( "extended" ), "((a 1))", "()" ) );
+                _let2( iev, "((a 1))", "()" ) );
     }
 
     @Test
     public void _let2_unbound() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
         RuntimeX rx =
                 assertThrows(
                         RuntimeX.class,
-                        () -> _let2( iev, extended, "((a unbound))", "(a)" ) );
+                        () -> _let2( iev, "((a unbound))", "(a)" ) );
 
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
@@ -993,13 +979,12 @@ public class PrimitivesTest extends ScreamBaseTest
     public void _let2_bodyErrorKeepsEnvironment() throws Exception
     {
         var iev = scriptEngine().getInteraction();
-        var extended = iev.extend( "extended" );
 
         // The helper checks that the environment is unchanged.
         RuntimeX rx =
                 assertThrows(
                         RuntimeX.class,
-                        () -> _let2( iev, extended, "((a 1))", "(unbound)" ) );
+                        () -> _let2( iev, "((a 1))", "(unbound)" ) );
 
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
