@@ -79,8 +79,6 @@ public final class ScreamEvaluator implements ScriptEngine
     /**
      * The continuation processor.
      */
-    private final Continuation<FirstClassObject> _continuation =
-            new Continuation<>();
     private final Continuation<EvalCtx> _continuation2 =
             new Continuation<>();
 
@@ -234,21 +232,13 @@ public final class ScreamEvaluator implements ScriptEngine
      */
     private FirstClassObject evalFco(Reader reader) throws RuntimeX
     {
-        return evalImpl(
-                _interaction,
-                new SchemeParser(
-                        reader,
-                        "ScreamEvaluator.evalFco(...)" )::getExpression );
-    }
-    private FirstClassObject evalFco2(Reader reader) throws RuntimeX
-    {
         EvalCtx evalContext = new EvalCtx( _interaction );
 
         return evalImpl2(
                 evalContext,
                 new SchemeParser(
                         reader,
-                        "ScreamEvaluator.evalFco2(...)" )::getExpression ).getValue();
+                        "ScreamEvaluator.evalFco(...)" )::getExpression ).getValue();
     }
 
     /**
@@ -263,23 +253,6 @@ public final class ScreamEvaluator implements ScriptEngine
         return evalFco( new StringReader( script ) );
     }
 
-    private static Thunk evalImpl_(
-            Environment e,
-            SupplierX<FirstClassObject,RuntimeX> s,
-            FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
-                    throws RuntimeX
-    {
-        final var newExpression = s.get();
-
-        if ( newExpression == Port.EOF )
-            return c.accept( previousResult );
-
-        return Primitives._eval(
-                e,
-                newExpression,
-                fco -> _thunked_evalImpl_( e, s, fco, c ) );
-    }
     private static Thunk evalImpl_2(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> s,
@@ -297,28 +270,6 @@ public final class ScreamEvaluator implements ScriptEngine
                 result -> () -> evalImpl_2( result, s, c ) );
     }
 
-    private static Thunk _thunked_evalImpl_(
-            Environment e,
-            SupplierX<FirstClassObject,RuntimeX> s,
-            FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
-    {
-        return () -> evalImpl_( e, s, previousResult, c );
-    }
-
-    @Deprecated
-    private static Thunk evalImpl(
-            Environment e,
-            SupplierX<FirstClassObject,RuntimeX> s,
-            Cont<FirstClassObject> c )
-                    throws RuntimeX
-    {
-        return evalImpl_(
-                e,
-                s,
-                Cons.NIL,
-                c );
-    }
     private static Thunk evalImpl2(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> s,
@@ -332,26 +283,12 @@ public final class ScreamEvaluator implements ScriptEngine
     }
 
     /**
-     * The continuations of the evaluation currently running on this thread,
+     * The continuation of the evaluation currently running on this thread,
      * for use by the interpreter's primitives.
      */
-    @Deprecated
-    public static final ThreadLocal<Continuation<FirstClassObject>> CONT =
-            new ThreadLocal<>();
     public static final ThreadLocal<Continuation<EvalCtx>> CONT2 =
             new ThreadLocal<>();
 
-    @Deprecated
-    private FirstClassObject evalImpl(
-            Environment env,
-            SupplierX<FirstClassObject,RuntimeX> spl )
-                    throws RuntimeX
-    {
-        // Makes the continuation available in the interpreter.
-        CONT.set( _continuation );
-
-        return toStack( _continuation, c -> evalImpl( env, spl, c ) );
-    }
     private EvalCtx evalImpl2(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> spl )
@@ -461,7 +398,9 @@ public final class ScreamEvaluator implements ScriptEngine
             SchemeParser parser =
                     new SchemeParser( reader, file.toString() );
 
-            return evalImpl( e, parser::getExpression );
+            return evalImpl2(
+                    new EvalCtx( e ),
+                    parser::getExpression ).getValue();
         }
         catch ( IOException ioe )
         {

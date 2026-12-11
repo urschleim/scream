@@ -77,51 +77,6 @@ public abstract class FirstClassObject
     }
 
     /**
-     * Evaluates the passed scheme object and returns the result.  Handles a NIL
-     * object to evaluate.
-     *
-     * @param fco The FirstClassObject to evaluate.
-     * @param env The environment for the evaluation.
-     * @param c The target continuation.
-     * @return A thunk.
-     * @throws RuntimeX In case the evaluation failed.
-     */
-    @Deprecated
-    public static Thunk evaluate(
-            FirstClassObject fco,
-            Environment env,
-            Cont<FirstClassObject> c )
-        throws RuntimeX
-    {
-        if ( fco == Cons.NIL )
-            return c.accept( fco );
-
-        return fco.evaluate( env, c );
-    }
-
-    /**
-     * Evaluate this scheme object and return the result.  This default version
-     * just evaluates to itself.  This must only be called if it is ensured that
-     * the target object is not null.  If in doubt call FCO.evaluate( FCO, FCO ).
-     *
-     * @param e The environment used to evaluate the object.
-     * @param c The continuation that receives the evaluation result
-     * @return The thunk.
-     * @throws RuntimeX In case the evaluation failed.
-     */
-    @Deprecated
-    protected Thunk evaluate(
-        Environment e,
-        Cont<FirstClassObject> c )
-    {
-        return  () -> {
-            if ( _compiled == null )
-                _compiled = _compile();
-            return _compiled.evaluate( e, c );
-        };
-    }
-
-    /**
      * The implementation of the Scheme {@code eqv?} procedure.  This static
      * method also handles NIL references.
      *

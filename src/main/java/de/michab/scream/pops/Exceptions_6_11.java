@@ -54,7 +54,7 @@ public abstract class Exceptions_6_11
                     // ourself that is used in case of continuable
                     // exceptions.
                     final var previousHandler =
-                            ScreamEvaluator.CONT.get().popExceptionHandler();
+                            ScreamEvaluator.CONT2.get().popExceptionHandler();
 
                     if ( rx.getCode() == Code.RAISE )
                     {
@@ -68,7 +68,7 @@ public abstract class Exceptions_6_11
                                 if ( continuableContinuation == null )
                                     throw Raise.mNotContinuable();
 
-                                ScreamEvaluator.CONT.get().pushExceptionHandler( previousHandler );
+                                ScreamEvaluator.CONT2.get().pushExceptionHandler( previousHandler );
 
                                 return continuableContinuation.accept( result );
                             };
@@ -82,14 +82,14 @@ public abstract class Exceptions_6_11
                     return () -> { throw rx; };
                 };
 
-                ScreamEvaluator.CONT.get().pushExceptionHandler( _handler );
+                ScreamEvaluator.CONT2.get().pushExceptionHandler( _handler );
 
                 return thunk.apply(
                         Cons.NIL,
                         // This is the continuation taken if the
                         // thunk terminated without throwing.
                         result -> {
-                            ScreamEvaluator.CONT.get().popExceptionHandler();
+                            ScreamEvaluator.CONT2.get().popExceptionHandler();
                             return c.accept( result );
                         });
             }

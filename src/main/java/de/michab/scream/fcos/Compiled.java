@@ -17,21 +17,9 @@ import de.michab.scream.util.Continuation.Thunk;
  */
 public class Compiled extends FirstClassObject
 {
-    @Deprecated
-    @FunctionalInterface
-    public static interface L {
-        Thunk accept(Environment e, Cont<FirstClassObject> c) throws RuntimeX;
-    }
     @FunctionalInterface
     public static interface L2 {
         Thunk accept(EvalCtx e, Cont<EvalCtx> c) throws RuntimeX;
-    }
-
-    private static L2 wrap( L l )
-    {
-        return (ctx, c) -> l.accept(
-                ctx.getEnvironment(),
-                fco -> c.accept( ctx.setValue( fco ) ) );
     }
 
     /**
@@ -49,39 +37,14 @@ public class Compiled extends FirstClassObject
      */
     private Cons _info;
 
-    @Deprecated
-    public Compiled( L l, String name )
-    {
-        _l = wrap(l);
-        _name = name;
-    }
     public Compiled( L2 l, String name )
     {
         _l = l;
         _name = name;
     }
-    @Deprecated
-    public Compiled( L l, Symbol name )
-    {
-        this( l, name.toString() );
-    }
-    @Deprecated
-    public Compiled( L l )
-    {
-        this( l, "anonymous" );
-    }
     public Compiled( L2 l )
     {
         this( l, "anonymous" );
-    }
-
-    @Override
-    @Deprecated
-    public Thunk evaluate( Environment e, Cont<FirstClassObject> c )
-    {
-        return () -> _l.accept(
-                new EvalCtx( e ),
-                ctx -> c.accept( ctx.getValue() ) );
     }
 
     @Override

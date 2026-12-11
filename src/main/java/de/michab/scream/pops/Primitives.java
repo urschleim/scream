@@ -638,23 +638,7 @@ public class Primitives
     /**
      * Evaluate an object.
      *
-     * @param e The environment for evaluation.
-     * @param o The object to evaluate.
-     * @param c The continuation receiving the result.
-     * @return The thunk.
-     */
-    @Deprecated
-    public static Thunk _eval(
-            Environment e,
-            FirstClassObject o,
-            Cont<FirstClassObject> c )
-    {
-        return () -> FirstClassObject.evaluate( o, e, c );
-    }
-    /**
-     * Evaluate an object.
-     *
-     * @param e The environment for evaluation.
+     * @param ctx The evaluation context.
      * @param o The object to evaluate.
      * @param c The continuation receiving the result.
      * @return The thunk.
@@ -710,32 +694,6 @@ public class Primitives
                 ctx.setValue( ctx.getEnvironment().get( symbol ) ) );
     }
 
-    @Deprecated
-    private static Thunk _evalCons(
-            Environment e,
-            Cons result,
-            Cons current,
-            Cont<Cons> c )
-    {
-        return () -> {
-            if ( Cons.NIL == current )
-                return c.accept( Cons.reverse( result ) );
-
-            Cons next =
-                    Scut.as( Cons.class, current.getCdr() );
-
-            Cont<FirstClassObject> set = fco -> _evalCons(
-                    e,
-                    new Cons( fco, result ),
-                    next,
-                    c );
-
-            return FirstClassObject.evaluate(
-                    current.getCar(),
-                    e,
-                    set );
-        };
-    }
     private static Thunk _evalCons2(
             EvalCtx ctx,
             Cons result,
@@ -760,26 +718,6 @@ public class Primitives
                     current.getCar(),
                     set );
         };
-    }
-
-    /**
-     * Evaluates the elements in the passed list and returns a list with the
-     * evaluation results to the passed continuation.
-     *
-     * @param e The environment used for evaluation.
-     * @param l The list to be evaluated.
-     * @param c The continuation receiving a newly allocated list holding
-     * the evaluated elements.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _evalCons( Environment e, Cons l, Cont<Cons> c )
-    {
-        return _evalCons(
-                e,
-                Cons.NIL,
-                l,
-                c );
     }
 
     /**

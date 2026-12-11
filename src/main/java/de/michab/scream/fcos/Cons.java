@@ -15,7 +15,8 @@ import org.smack.util.Holder;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.fcos.Compiled.L;
+import de.michab.scream.fcos.Compiled.L2;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.ConsToString;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -415,10 +416,10 @@ public class Cons
     }
 
     private Thunk performInvocation(
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject  op,
             Cons args,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
         throws RuntimeX
     {
         Operation operation;
@@ -432,16 +433,16 @@ public class Cons
             throw Raise.mCalledNonProcedural( op ).addCause( rx );
         }
 
-        return operation.execute( e, args, c );
+        return operation.execute2( ctx, args, c );
     }
 
     private Thunk _thunked_performInvocation(
-            Environment e,
+            EvalCtx ctx,
             FirstClassObject  op,
             Cons args,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
     {
-        return () -> performInvocation( e, op, args, c );
+        return () -> performInvocation( ctx, op, args, c );
     }
 
     @Override
@@ -453,11 +454,14 @@ public class Cons
         var car = getCar();
         var cdr = Scut.as( Cons.class, getCdr() );
 
-        L l = (e,c) -> {
-            return FirstClassObject.evaluate(
-                    car,
-                    e,
-                    op -> _thunked_performInvocation( e, op, cdr, c ) );
+        L2 l = (ctx,c) -> {
+            return FirstClassObject.ctEvalS(
+                    ctx.setValue( car ),
+                    evaluated -> _thunked_performInvocation(
+                            evaluated,
+                            evaluated.getValue(),
+                            cdr,
+                            c ) );
         };
 
         return new Compiled( l, this.toString()  );
