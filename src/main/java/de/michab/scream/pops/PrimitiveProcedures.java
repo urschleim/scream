@@ -66,7 +66,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl2(
+        protected Thunk _executeImpl(
                 EvalCtx ctx,
                 Cons args,
                 Cont<EvalCtx> c )
@@ -81,7 +81,7 @@ public abstract class PrimitiveProcedures
                     Cons.class,
                     args.getCdr() );
 
-            return proc.apply2(
+            return proc.apply(
                     ctx,
                     makeArgumentList( list ),
                     c );
@@ -142,7 +142,7 @@ public abstract class PrimitiveProcedures
     static private Procedure nullq = new Procedure( "scream:null?", null )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
@@ -234,7 +234,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
@@ -289,7 +289,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -310,7 +310,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 2, args );
@@ -334,7 +334,7 @@ public abstract class PrimitiveProcedures
         }
 
         @Override
-        protected Thunk _executeImpl2(
+        protected Thunk _executeImpl(
                 EvalCtx ctx,
                 Cons args,
                 Cont<EvalCtx> c )

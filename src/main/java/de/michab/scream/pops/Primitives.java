@@ -53,7 +53,7 @@ public class Primitives
      * @param falseBranch Taken if test evaluates to false.
      * @return A thunk.
      */
-    public static Thunk _if2(
+    public static Thunk _if(
             EvalCtx ctx,
             FirstClassObject test,
             Cont<EvalCtx> trueBranch,
@@ -81,7 +81,7 @@ public class Primitives
      * of the last test.
      * @return A thunk.
      */
-    public static Thunk _and2(
+    public static Thunk _and(
             EvalCtx ctx,
             Cons expressions,
             Cont<EvalCtx> c )
@@ -93,16 +93,16 @@ public class Primitives
 
         // The value of the last test is the result.
         if ( rest == Cons.NIL )
-            return Primitives._eval2(
+            return Primitives._eval(
                     ctx,
                     expressions.getCar(),
                     c );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 expressions.getCar(),
                 result -> Bool.isTrue( result.getValue() ) ?
-                        _and2( ctx, rest, c ) :
+                        _and( ctx, rest, c ) :
                         c.accept( result ) );
     }
 
@@ -118,7 +118,7 @@ public class Primitives
      * @return A thunk.
      * @see #_define(Environment, Symbol, FirstClassObject, Cont)
      */
-    public static Thunk _assign2(
+    public static Thunk _assign(
             EvalCtx ctx,
             Symbol symbol,
             FirstClassObject value,
@@ -140,7 +140,7 @@ public class Primitives
      * @param result A continuation receiving the context holding the value.
      * @return A thunk.
      */
-    public static Thunk _define2(
+    public static Thunk _define(
             EvalCtx ctx,
             Symbol symbol,
             FirstClassObject value,
@@ -163,7 +163,7 @@ public class Primitives
      * @param c Receives the context.
      * @return A thunk.
      */
-    static Thunk _defineSymbols2(
+    static Thunk _defineSymbols(
             EvalCtx ctx,
             Cons symbols,
             FirstClassObject value,
@@ -173,7 +173,7 @@ public class Primitives
             var circular = new Cons( value, Cons.NIL );
             circular.setCdr( circular );
 
-            return _defineList2(
+            return _defineList(
                     ctx,
                     symbols,
                     circular,
@@ -193,7 +193,7 @@ public class Primitives
      * @param c Receives the context.
      * @return A thunk.
      */
-    static Thunk _defineList2(
+    static Thunk _defineList(
             EvalCtx ctx,
             Cons symbols,
             Cons values,
@@ -215,11 +215,11 @@ public class Primitives
                             Cons.NIL :
                             Scut.as( Cons.class, values.getCdr() );
 
-            return _define2(
+            return _define(
                     ctx,
                     firstSymbol,
                     firstValue,
-                    ignored -> _defineList2(
+                    ignored -> _defineList(
                             ctx,
                             restSymbols,
                             restValues,
@@ -242,7 +242,7 @@ public class Primitives
      * @param c Returns Cons.NIL.
      * @return A thunk.
      */
-    static public Thunk _defineValues2(
+    static public Thunk _defineValues(
             EvalCtx ctx,
             Cons symbols,
             FirstClassObject evalResult,
@@ -264,7 +264,7 @@ public class Primitives
                         symbols.length(),
                         receivedValueCount );
 
-            return Primitives._defineList2(
+            return Primitives._defineList(
                     ctx,
                     symbols,
                     v_,
@@ -287,7 +287,7 @@ public class Primitives
      * evaluated.
      * @return A thunk.
      */
-    public static Thunk _begin2(
+    public static Thunk _begin(
             EvalCtx ctx,
             Cons body,
             Cont<EvalCtx> c )
@@ -300,12 +300,12 @@ public class Primitives
 
         // The value of the last expression is the result.
         if ( rest == Cons.NIL )
-            return Primitives._eval2( ctx, body.getCar(), c );
+            return Primitives._eval( ctx, body.getCar(), c );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 body.getCar(),
-                ignored -> _begin2( ctx, rest, c ) );
+                ignored -> _begin( ctx, rest, c ) );
     }
 
     /**
@@ -317,7 +317,7 @@ public class Primitives
      * @param c The continuation receiving the context.
      * @return A thunk.
      */
-    private static Thunk _bindDoFinish2(
+    private static Thunk _bindDoFinish(
             EvalCtx ctx,
             Cons toBind,
             Cont<EvalCtx> c )
@@ -335,11 +335,11 @@ public class Primitives
             Cons remaining =
                     Scut.as( Cons.class, toBind.getCdr() );
 
-            return _assign2(
+            return _assign(
                     ctx,
                     variable,
                     value,
-                    ignored -> _bindDoFinish2( ctx, remaining, c ) );
+                    ignored -> _bindDoFinish( ctx, remaining, c ) );
         };
     }
 
@@ -355,7 +355,7 @@ public class Primitives
      * @param c A continuation that receives the context.
      * @return A thunk.
      */
-    private static Thunk _bindDo2(
+    private static Thunk _bindDo(
             EvalCtx ctx,
             Cons bindings,
             Cons temporaryBound,
@@ -363,7 +363,7 @@ public class Primitives
     {
         return () -> {
             if ( bindings == Cons.NIL )
-                return _bindDoFinish2( ctx, temporaryBound, c );
+                return _bindDoFinish( ctx, temporaryBound, c );
 
             Cons current =
                     Scut.as( Cons.class, bindings.getCar() );
@@ -373,7 +373,7 @@ public class Primitives
                     current.listRef(1);
 
             Cont<EvalCtx> evalResult = result -> {
-                return _bindDo2(
+                return _bindDo(
                         ctx,
                         (Cons)bindings.getCdr(),
                         new Cons(
@@ -382,7 +382,7 @@ public class Primitives
                         c );
             };
 
-            return _eval2(
+            return _eval(
                     ctx,
                     init,
                     evalResult );
@@ -403,7 +403,7 @@ public class Primitives
      * @return A thunk.
      * @see #_detach(EvalCtx, Environment)
      */
-    private static Thunk _bind2(
+    private static Thunk _bind(
             EvalCtx ctx,
             Environment extended,
             Cons bindings,
@@ -419,12 +419,12 @@ public class Primitives
 
             Cons next = Scut.as( Cons.class, bindings.getCdr() );
 
-            return _eval2(
+            return _eval(
                     ctx,
                     init,
                     result -> {
                         extended.define( variable, result.getValue() );
-                        return _bind2( ctx, extended, next, c );
+                        return _bind( ctx, extended, next, c );
                     } );
         };
     }
@@ -479,7 +479,7 @@ public class Primitives
      * environment is set to the extended environment.
      * @return A thunk.
      */
-    public static Thunk _bindValues2(
+    public static Thunk _bindValues(
             EvalCtx ctx,
             Environment extended,
             Cons bindings,
@@ -498,14 +498,14 @@ public class Primitives
             FirstClassObject init =
                     currentBinding.listRef(1);
 
-            return Primitives._eval2(
+            return Primitives._eval(
                     ctx,
                     init,
-                    result -> _defineValues2(
+                    result -> _defineValues(
                             new EvalCtx( extended ),
                             values,
                             result.getValue(),
-                            ignored -> _bindValues2(
+                            ignored -> _bindValues(
                                     ctx,
                                     extended,
                                     remainingBindings,
@@ -525,7 +525,7 @@ public class Primitives
      * evaluation.  The environment of the context is the one passed in.
      * @return A thunk.
      */
-    public static Thunk _let_values2(
+    public static Thunk _let_values(
             EvalCtx ctx,
             Environment extended,
             Cons bindings,
@@ -536,12 +536,12 @@ public class Primitives
 
         // Process the body with the extended environment.
         Cont<EvalCtx> begin =
-                bound -> _begin2(
+                bound -> _begin(
                         _detach( bound, original ),
                         body,
                         _rejoin( ctx, c ) );
 
-        return () -> _bindValues2(
+        return () -> _bindValues(
                 ctx,
                 extended,
                 bindings,
@@ -560,7 +560,7 @@ public class Primitives
      * evaluation.  The environment of the context is the one passed in.
      * @return A thunk.
      */
-    public static Thunk _let2(
+    public static Thunk _let(
             EvalCtx ctx,
             Environment extended,
             Cons bindings,
@@ -573,12 +573,12 @@ public class Primitives
         // that keeps the evaluation results
         // and *then* creates and updates a new environment.
         Cont<EvalCtx> begin =
-                bound -> _begin2(
+                bound -> _begin(
                         _detach( bound, original ),
                         body,
                         _rejoin( ctx, c ) );
 
-        return _bind2(
+        return _bind(
                 ctx,
                 extended,
                 bindings,
@@ -597,7 +597,7 @@ public class Primitives
      * evaluation.  The environment of the context is the one passed in.
      * @return A thunk.
      */
-    public static Thunk _letRec2(
+    public static Thunk _letRec(
             EvalCtx ctx,
             Cons bindings,
             Cons body,
@@ -611,19 +611,19 @@ public class Primitives
                         Symbol.createObject( "x_letrec" ) ) );
 
         Cont<EvalCtx> begin =
-                env -> _begin2(
+                env -> _begin(
                         env,
                         body,
                         _rejoin( ctx, c ) );
 
         Cont<EvalCtx> bind =
-                env -> _bind2(
+                env -> _bind(
                         env,
                         env.getEnvironment(),
                         bindings,
                         begin );
 
-        return _defineSymbols2(
+        return _defineSymbols(
                 inner,
                 symbols,
                 Cons.NIL,
@@ -638,7 +638,7 @@ public class Primitives
      * @param c The continuation receiving the result.
      * @return The thunk.
      */
-    public static Thunk _eval2(
+    public static Thunk _eval(
             EvalCtx ctx,
             FirstClassObject o,
             Cont<EvalCtx> c )
@@ -655,7 +655,7 @@ public class Primitives
      * the first true test, or {@code #f}.
      * @return A thunk.
      */
-    public static Thunk _or2(
+    public static Thunk _or(
             EvalCtx ctx,
             Cons expressions,
             Cont<EvalCtx> c )
@@ -663,12 +663,12 @@ public class Primitives
         if ( expressions == Cons.NIL )
             return () -> c.accept( ctx.setValue( Bool.F ) );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 expressions.getCar(),
                 result -> Bool.isTrue( result.getValue() ) ?
                         c.accept( result ) :
-                        _or2( ctx, (Cons)expressions.getCdr(), c ) );
+                        _or( ctx, (Cons)expressions.getCdr(), c ) );
     }
 
     /**
@@ -689,7 +689,7 @@ public class Primitives
                 ctx.setValue( ctx.getEnvironment().get( symbol ) ) );
     }
 
-    private static Thunk _evalCons2(
+    private static Thunk _evalCons(
             EvalCtx ctx,
             Cons result,
             Cons current,
@@ -702,13 +702,13 @@ public class Primitives
             Cons next =
                     Scut.as( Cons.class, current.getCdr() );
 
-            Cont<EvalCtx> set = evaluated -> _evalCons2(
+            Cont<EvalCtx> set = evaluated -> _evalCons(
                     ctx,
                     new Cons( evaluated.getValue(), result ),
                     next,
                     c );
 
-            return _eval2(
+            return _eval(
                     ctx,
                     current.getCar(),
                     set );
@@ -725,9 +725,9 @@ public class Primitives
      * allocated list with the evaluated elements.
      * @return A thunk.
      */
-    public static Thunk _evalCons2( EvalCtx ctx, Cons l, Cont<EvalCtx> c )
+    public static Thunk _evalCons( EvalCtx ctx, Cons l, Cont<EvalCtx> c )
     {
-        return _evalCons2(
+        return _evalCons(
                 ctx,
                 Cons.NIL,
                 l,
@@ -744,7 +744,7 @@ public class Primitives
      * @param c Receives the context holding the result of the do expression.
      * @return A thunk.
      */
-    private static Thunk _iteration2(
+    private static Thunk _iteration(
             EvalCtx ctx,
             Cons test,
             Cons steps,
@@ -758,10 +758,10 @@ public class Primitives
         Cont<EvalCtx> finish =
                 trueResult -> results == Cons.NIL ?
                         c.accept( trueResult ) :
-                        _begin2( ctx, results, c );
+                        _begin( ctx, results, c );
 
         Cont<EvalCtx> restart =
-                unused -> _iteration2(
+                unused -> _iteration(
                         ctx,
                         test,
                         steps,
@@ -769,7 +769,7 @@ public class Primitives
                         c );
 
         Cont<EvalCtx> loopInit =
-                unused -> _bindDo2(
+                unused -> _bindDo(
                         ctx,
                         steps,
                         Cons.NIL,
@@ -777,11 +777,11 @@ public class Primitives
 
         // Process the command list.
         Cont<EvalCtx> loopPerform =
-                falseResult -> _begin2(
+                falseResult -> _begin(
                         ctx,
                         commands,
                         loopInit );
-        return _if2(
+        return _if(
                 ctx,
                 test.getCar(),
                 finish,
@@ -802,7 +802,7 @@ public class Primitives
      * evaluation fails.
      * @return A thunk.
      */
-    public static Thunk _do2(
+    public static Thunk _do(
             EvalCtx ctx,
             Cons inits,
             Cons steps,
@@ -813,14 +813,14 @@ public class Primitives
         var original = ctx.getEnvironment();
 
         Cont<EvalCtx> iteration =
-                bound -> _iteration2(
+                bound -> _iteration(
                         _detach( bound, original ),
                         test,
                         steps,
                         commands,
                         _rejoin( ctx, c ) );
 
-        return _bind2(
+        return _bind(
                 ctx,
                 // TODO ENV_EXTEND
                 original.extend( Symbol.createObject( "x_do" ) ),
@@ -828,7 +828,7 @@ public class Primitives
                 iteration );
     }
 
-    private static Thunk _map2(
+    private static Thunk _map(
             EvalCtx ctx,
             Procedure procedure,
             Cons results,
@@ -842,7 +842,7 @@ public class Primitives
             Cons next = Scut.as( Cons.class, remaining.getCdr() );
 
             Cont<EvalCtx> step = r -> {
-                return _map2(
+                return _map(
                         ctx,
                         procedure,
                         new Cons( r.getValue(), results ),
@@ -850,7 +850,7 @@ public class Primitives
                         result );
             };
 
-            return procedure.apply2(
+            return procedure.apply(
                     ctx,
                     new Cons( remaining.getCar() ),
                     step );
@@ -867,19 +867,19 @@ public class Primitives
      * @param c Receives the context holding the list of the results.
      * @return A thunk.
      */
-    public static Thunk _map2(
+    public static Thunk _map(
             EvalCtx ctx,
             Symbol procedure,
             Cons list,
             Cont<EvalCtx> c )
     {
-        return _eval2(
+        return _eval(
                 ctx,
                 procedure,
                 evaluated -> _cast(
                         Procedure.class,
                         evaluated.getValue(),
-                        proc -> _map2(
+                        proc -> _map(
                                 ctx,
                                 proc,
                                 Cons.NIL,

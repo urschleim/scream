@@ -75,7 +75,7 @@ public class PrimitivesTest extends ScreamBaseTest
         Cons expected = Scut.as( Cons.class, parse( "(a b c d e f)" ) );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._defineSymbols2(
+                cont -> Primitives._defineSymbols(
                         ctx,
                         expected,
                         i313,
@@ -95,7 +95,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._eval2(
+                cont -> Primitives._eval(
                         ctx,
                         fco,
                         cont ) );
@@ -140,7 +140,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._if2(
+                cont -> Primitives._if(
                         ctx,
                         test,
                         trueResult -> cont.accept( trueResult ),
@@ -174,7 +174,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._and2(
+                cont -> Primitives._and(
                         ctx,
                         Scut.as( Cons.class, parse( expressions ) ),
                         cont ) );
@@ -212,7 +212,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._begin2(
+                cont -> Primitives._begin(
                         ctx,
                         Scut.as( Cons.class, parse( expressions ) ),
                         cont ) );
@@ -262,7 +262,7 @@ public class PrimitivesTest extends ScreamBaseTest
                 assertThrows(
                         RuntimeX.class,
                         () -> new Continuation<EvalCtx>().toStack(
-                                cont -> Primitives._begin2(
+                                cont -> Primitives._begin(
                                         ctx,
                                         Cons.create( s("unbound"), probe ),
                                         cont ) ) );
@@ -273,7 +273,7 @@ public class PrimitivesTest extends ScreamBaseTest
 
         // Sanity check: The probe is evaluated if it is reached.
         new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._begin2(
+                cont -> Primitives._begin(
                         ctx,
                         Cons.create( i(1), probe ),
                         cont ) );
@@ -286,7 +286,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._or2(
+                cont -> Primitives._or(
                         ctx,
                         Scut.as( Cons.class, parse( expressions ) ),
                         cont ) );
@@ -327,7 +327,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._assign2(
+                cont -> Primitives._assign(
                         ctx,
                         symbol,
                         value,
@@ -379,7 +379,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._define2(
+                cont -> Primitives._define(
                         ctx,
                         symbol,
                         value,
@@ -417,7 +417,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._defineList2(
+                cont -> Primitives._defineList(
                         ctx,
                         Scut.as( Cons.class, parse( symbols ) ),
                         Scut.as( Cons.class, parse( values ) ),
@@ -481,7 +481,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._defineValues2(
+                cont -> Primitives._defineValues(
                         ctx,
                         Scut.as( Cons.class, parse( symbols ) ),
                         values,
@@ -556,7 +556,7 @@ public class PrimitivesTest extends ScreamBaseTest
         try
         {
             result = new Continuation<EvalCtx>().toStack(
-                    cont -> Primitives._do2(
+                    cont -> Primitives._do(
                             ctx,
                             Scut.as( Cons.class, parse( inits ) ),
                             Scut.as( Cons.class, parse( steps ) ),
@@ -690,7 +690,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._evalCons2(
+                cont -> Primitives._evalCons(
                         ctx,
                         Scut.as( Cons.class, parse( expressions ) ),
                         cont ) );
@@ -747,7 +747,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._bindValues2(
+                cont -> Primitives._bindValues(
                         ctx,
                         extended,
                         Scut.as( Cons.class, parse( bindings ) ),
@@ -821,7 +821,7 @@ public class PrimitivesTest extends ScreamBaseTest
         try
         {
             result = new Continuation<EvalCtx>().toStack(
-                    cont -> Primitives._let_values2(
+                    cont -> Primitives._let_values(
                             ctx,
                             extended,
                             Scut.as( Cons.class, parse( bindings ) ),
@@ -920,7 +920,7 @@ public class PrimitivesTest extends ScreamBaseTest
         try
         {
             result = new Continuation<EvalCtx>().toStack(
-                    cont -> Primitives._let2(
+                    cont -> Primitives._let(
                             ctx,
                             extended,
                             Scut.as( Cons.class, parse( bindings ) ),
@@ -1017,7 +1017,7 @@ public class PrimitivesTest extends ScreamBaseTest
         try
         {
             result = new Continuation<EvalCtx>().toStack(
-                    cont -> Primitives._letRec2(
+                    cont -> Primitives._letRec(
                             ctx,
                             Scut.as( Cons.class, parse( bindings ) ),
                             Scut.as( Cons.class, parse( body ) ),
@@ -1109,7 +1109,7 @@ public class PrimitivesTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> Primitives._map2(
+                cont -> Primitives._map(
                         ctx,
                         procedure,
                         Scut.as( Cons.class, parse( list ) ),

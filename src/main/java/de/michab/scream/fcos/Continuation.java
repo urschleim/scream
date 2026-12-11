@@ -65,7 +65,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
         return new Procedure( "call-with-current-continuation", e )
         {
             @Override
-            protected Thunk _executeImpl2(
+            protected Thunk _executeImpl(
                     EvalCtx ctx,
                     Cons args,
                     Cont<EvalCtx> c )
@@ -77,7 +77,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
                         Procedure.class,
                         args.getCar() );
 
-                return proc.apply2(
+                return proc.apply(
                         ctx,
                         Cons.create(
                                 new Continuation( ctx, c ) ),
@@ -95,7 +95,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
         {
 
             @Override
-            protected Thunk _executeImpl2(
+            protected Thunk _executeImpl(
                     EvalCtx ctx,
                     Cons args,
                     Cont<EvalCtx> c )
@@ -113,13 +113,13 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
 
                 Cont<Cons> branch = values ->
                 {
-                    return consumer.apply2(
+                    return consumer.apply(
                             ctx,
                             values,
                             c );
                 };
 
-                return producer.apply2(
+                return producer.apply(
                         ctx,
                         Cons.NIL,
                         result -> Primitives._cast(
@@ -131,7 +131,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         return resume(

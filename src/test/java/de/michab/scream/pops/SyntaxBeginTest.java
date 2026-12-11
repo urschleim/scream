@@ -45,7 +45,7 @@ public class SyntaxBeginTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> begin._executeImpl2( ctx, argList, cont ) );
+                cont -> begin._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );

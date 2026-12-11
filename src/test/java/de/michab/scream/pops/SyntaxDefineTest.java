@@ -46,7 +46,7 @@ public class SyntaxDefineTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> define._executeImpl2( ctx, argList, cont ) );
+                cont -> define._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );

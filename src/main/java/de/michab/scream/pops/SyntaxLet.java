@@ -124,7 +124,7 @@ public abstract class SyntaxLet
             // Receives the context holding the list of init expressions and
             // calls the body.
             Cont<EvalCtx> exec = initList -> {
-                return pbody.apply2(
+                return pbody.apply(
                         ctx,
                         Scut.as( Cons.class, initList.getValue() ),
                         c );
@@ -132,18 +132,18 @@ public abstract class SyntaxLet
 
             // Pulls the init expressions out of the bindings and
             // executes the body.
-            return Primitives._map2(
+            return Primitives._map(
                     ctx,
                     Symbol.createObject( "cadr" ),
                     bindings,
                     mapped -> Primitives._cast(
                             Cons.class,
                             mapped.getValue(),
-                            cons -> Primitives._evalCons2( ctx, cons, exec ) ) );
+                            cons -> Primitives._evalCons( ctx, cons, exec ) ) );
         }
 
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             if ( FirstClassObject.is( Symbol.class, args.getCar() ) )
@@ -159,7 +159,7 @@ public abstract class SyntaxLet
             Scut.assertUnique(
                     validateBindings( bindings ) );
 
-            return Primitives._let2(
+            return Primitives._let(
                     ctx,
                     // TODO ENV_EXTEND
                     ctx.getEnvironment().extend( getName() ),
@@ -178,7 +178,7 @@ public abstract class SyntaxLet
     static public final Syntax letAsteriskSyntax = new SyntaxLet( "let*" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -196,7 +196,7 @@ public abstract class SyntaxLet
             // The init expressions are evaluated in the extended environment
             // to make previous bindings visible.  This is done in a context of
             // its own, the caller's context is left untouched.
-            return Primitives._let2(
+            return Primitives._let(
                     new EvalCtx( extended ),
                     extended,
                     bindings,
@@ -213,7 +213,7 @@ public abstract class SyntaxLet
     static public final Syntax letrecSyntax = new SyntaxLet( "letrec" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -225,7 +225,7 @@ public abstract class SyntaxLet
 
             var symbols = validateBindings( bindings );
 
-            return Primitives._letRec2(
+            return Primitives._letRec(
                     ctx,
                     bindings,
                     body,

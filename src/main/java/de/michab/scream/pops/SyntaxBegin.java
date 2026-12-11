@@ -26,10 +26,10 @@ public class SyntaxBegin extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
-        return Primitives._begin2( ctx, args, c );
+        return Primitives._begin( ctx, args, c );
     }
 
     /**

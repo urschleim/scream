@@ -72,7 +72,7 @@ public class SyntaxDo extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -91,7 +91,7 @@ public class SyntaxDo extends Syntax
         checkArgumentCount( 1, Integer.MAX_VALUE, test );
 
 
-        return Primitives._do2(
+        return Primitives._do(
                         ctx,
                         (Cons)setup.getCar(),
                         (Cons)setup.getCdr(),

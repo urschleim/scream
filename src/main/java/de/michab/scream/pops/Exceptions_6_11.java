@@ -35,7 +35,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "with-exception-handler", closure )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c )
                 throws RuntimeX
             {
@@ -54,7 +54,7 @@ public abstract class Exceptions_6_11
                     // ourself that is used in case of continuable
                     // exceptions.
                     final var previousHandler =
-                            ScreamEvaluator.CONT2.get().popExceptionHandler();
+                            ScreamEvaluator.CONT.get().popExceptionHandler();
 
                     if ( rx.getCode() == Code.RAISE )
                     {
@@ -68,13 +68,13 @@ public abstract class Exceptions_6_11
                                 if ( continuableContinuation == null )
                                     throw Raise.mNotContinuable();
 
-                                ScreamEvaluator.CONT2.get().pushExceptionHandler( previousHandler );
+                                ScreamEvaluator.CONT.get().pushExceptionHandler( previousHandler );
 
                                 return continuableContinuation.accept( result );
                             };
                         };
 
-                        return handler.apply2(
+                        return handler.apply(
                                 ctx,
                                 (Cons)rx.getArgument(1),
                                 _exit );
@@ -83,15 +83,15 @@ public abstract class Exceptions_6_11
                     return () -> { throw rx; };
                 };
 
-                ScreamEvaluator.CONT2.get().pushExceptionHandler( _handler );
+                ScreamEvaluator.CONT.get().pushExceptionHandler( _handler );
 
-                return thunk.apply2(
+                return thunk.apply(
                         ctx,
                         Cons.NIL,
                         // This is the continuation taken if the
                         // thunk terminated without throwing.
                         result -> {
-                            ScreamEvaluator.CONT2.get().popExceptionHandler();
+                            ScreamEvaluator.CONT.get().popExceptionHandler();
                             return c.accept( result );
                         });
             }
@@ -103,7 +103,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c )
                             throws RuntimeX
             {
@@ -120,7 +120,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise-continuable", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c )
                             throws RuntimeX
             {
@@ -141,7 +141,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "error", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, Integer.MAX_VALUE, args );

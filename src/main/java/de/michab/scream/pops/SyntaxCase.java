@@ -72,7 +72,7 @@ public class SyntaxCase extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -123,7 +123,7 @@ public class SyntaxCase extends Syntax
 
         if ( Symbol.createObject( "else" ).equals( currentClause.getCar() ))
         {
-            return Primitives._begin2(
+            return Primitives._begin(
                     ctx,
                     Scut.as( Cons.class, currentClause.getCdr() ),
                     c );
@@ -131,7 +131,7 @@ public class SyntaxCase extends Syntax
         var datums = Scut.as( Cons.class, currentClause.getCar() );
         if ( Bool.isTrue( datums.member( key ) ) )
         {
-            return Primitives._begin2(
+            return Primitives._begin(
                     ctx,
                     Scut.as( Cons.class, currentClause.getCdr() ),
                     c );
@@ -168,7 +168,7 @@ public class SyntaxCase extends Syntax
                 clauses,
                 c );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 key,
                 next );

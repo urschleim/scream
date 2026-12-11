@@ -18,14 +18,14 @@ import de.michab.scream.util.Continuation.Thunk;
 public class Compiled extends FirstClassObject
 {
     @FunctionalInterface
-    public static interface L2 {
+    public static interface L {
         Thunk accept(EvalCtx e, Cont<EvalCtx> c) throws RuntimeX;
     }
 
     /**
      * The actual lambda closure.
      */
-    private final L2 _l;
+    private final L _l;
 
     /**
      * A name.
@@ -37,12 +37,12 @@ public class Compiled extends FirstClassObject
      */
     private Cons _info;
 
-    public Compiled( L2 l, String name )
+    public Compiled( L l, String name )
     {
         _l = l;
         _name = name;
     }
-    public Compiled( L2 l )
+    public Compiled( L l )
     {
         this( l, "anonymous" );
     }

@@ -25,12 +25,12 @@ public class SyntaxOr extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx e, Cons args,
+    protected Thunk _executeImpl( EvalCtx e, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 0, Integer.MAX_VALUE, args );
 
-        return Primitives._or2(
+        return Primitives._or(
                 e,
                 args,
                 c);

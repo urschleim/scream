@@ -26,7 +26,7 @@ public class SyntaxQuote extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, args );

@@ -42,7 +42,7 @@ public class ProcedureTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> op.apply2( ctx, argList, cont ) );
+                cont -> op.apply( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
@@ -59,7 +59,7 @@ public class ProcedureTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> op.execute2( ctx, argList, cont ) );
+                cont -> op.execute( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );
@@ -99,11 +99,11 @@ public class ProcedureTest extends ScreamBaseTest
     {
         var env = makeEnvironment();
 
-        // Implements the body in _executeImpl2.
+        // Implements the body in _executeImpl.
         var executeImpl = new Procedure( "executeImpl", env )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 return c.accept( ctx.setValue( args.getCar() ) );

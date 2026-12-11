@@ -15,7 +15,7 @@ import org.smack.util.Holder;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.fcos.Compiled.L2;
+import de.michab.scream.fcos.Compiled.L;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.ConsToString;
 import de.michab.scream.util.Continuation.Cont;
@@ -433,7 +433,7 @@ public class Cons
             throw Raise.mCalledNonProcedural( op ).addCause( rx );
         }
 
-        return operation.execute2( ctx, args, c );
+        return operation.execute( ctx, args, c );
     }
 
     private Thunk _thunked_performInvocation(
@@ -454,7 +454,7 @@ public class Cons
         var car = getCar();
         var cdr = Scut.as( Cons.class, getCdr() );
 
-        L2 l = (ctx,c) -> {
+        L l = (ctx,c) -> {
             return FirstClassObject.ctEvalS(
                     ctx.setValue( car ),
                     evaluated -> _thunked_performInvocation(

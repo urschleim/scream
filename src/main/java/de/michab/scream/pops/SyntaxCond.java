@@ -31,7 +31,7 @@ public class SyntaxCond extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -77,10 +77,10 @@ public class SyntaxCond extends Syntax
             if ( Cons.NIL == afterTest )
                 return c.accept( s );
 
-            return Primitives._begin2( s, afterTest, c );
+            return Primitives._begin( s, afterTest, c );
         };
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 clause.getCar(),
                 next );

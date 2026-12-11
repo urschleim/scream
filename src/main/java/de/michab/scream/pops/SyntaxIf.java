@@ -27,7 +27,7 @@ public class SyntaxIf extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         long argsLen =
@@ -39,7 +39,7 @@ public class SyntaxIf extends Syntax
                 Scut.as( Cons.class, args.listTail( 1 ) ).getCar();
 
         Cont<EvalCtx> positive =
-                result -> Primitives._eval2( result, consequent, c );
+                result -> Primitives._eval( result, consequent, c );
 
         // Without an alternate the false test result is the result.
         Cont<EvalCtx> negative = c;
@@ -47,10 +47,10 @@ public class SyntaxIf extends Syntax
         {
             var alternate =
                     Scut.as( Cons.class, args.listTail( 2 ) ).getCar();
-            negative = result -> Primitives._eval2( result, alternate, c );
+            negative = result -> Primitives._eval( result, alternate, c );
         }
 
-        return Primitives._if2( ctx, test, positive, negative );
+        return Primitives._if( ctx, test, positive, negative );
     }
 
     /**

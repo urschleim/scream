@@ -32,7 +32,7 @@ public class SyntaxSyntax extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -59,7 +59,7 @@ public class SyntaxSyntax extends Syntax
             var value = new Syntax(
                     parameterList,
                     body ).setName( name );
-            return Primitives._define2(
+            return Primitives._define(
                     ctx,
                     name,
                     value,

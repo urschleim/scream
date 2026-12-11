@@ -32,7 +32,7 @@ public class SyntaxDefine extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -45,10 +45,10 @@ public class SyntaxDefine extends Syntax
 
         if ( first instanceof Symbol )
         {
-            return Primitives._eval2(
+            return Primitives._eval(
                     ctx,
                     second,
-                    result -> Primitives._define2(
+                    result -> Primitives._define(
                             result,
                             (Symbol)first,
                             result.getValue(),
@@ -81,7 +81,7 @@ public class SyntaxDefine extends Syntax
                     ctx.getEnvironment(),
                     parameterList,
                     body ).setName( name );
-            return Primitives._define2(
+            return Primitives._define(
                     ctx,
                     name,
                     value,

@@ -195,7 +195,7 @@ public abstract class Operation
      * @return A thunk.
      * @throws RuntimeX
      */
-    private Thunk _bind2( EvalCtx ctx, Cons argNames, Cons argValues, Cont<EvalCtx> c )
+    private Thunk _bind( EvalCtx ctx, Cons argNames, Cons argValues, Cont<EvalCtx> c )
             throws RuntimeX
     {
         if ( argNames != Cons.NIL && argValues == Cons.NIL)
@@ -220,7 +220,7 @@ public abstract class Operation
                 argValues.getCar();
         ctx.getEnvironment().define( name, value );
 
-        return () -> _bind2( ctx, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
+        return () -> _bind( ctx, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
     }
     /**
      * Set this operation's symbolic name.  Default name is 'anonymous'.
@@ -369,7 +369,7 @@ public abstract class Operation
      * @return
      * @throws RuntimeX
      */
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
             throws RuntimeX
     {
         checkArgumentCount( args );
@@ -383,11 +383,11 @@ public abstract class Operation
         if ( isVariadic() )
             ctx.getEnvironment().define( _rest, Cons.NIL );
 
-        return () -> _bind2(
+        return () -> _bind(
                 ctx,
                 _formalArguments,
                 args,
-                env -> Primitives._begin2( env, _body, Primitives.resetEnvironment(
+                env -> Primitives._begin( env, _body, Primitives.resetEnvironment(
                     originalEnv, c ) ) );
     }
 
@@ -401,13 +401,13 @@ public abstract class Operation
      * @return
      * @throws RuntimeX
      */
-    protected Thunk execute2(
+    protected Thunk execute(
             EvalCtx ctx,
             Cons args,
             Cont<EvalCtx> c )
                     throws RuntimeX
     {
-        return _executeImpl2( ctx, args, c );
+        return _executeImpl( ctx, args, c );
     }
 
     /**

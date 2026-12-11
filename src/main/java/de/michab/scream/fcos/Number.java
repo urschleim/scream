@@ -402,7 +402,7 @@ public abstract class Number
         return new Procedure( "+", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
@@ -426,7 +426,7 @@ public abstract class Number
         return new Procedure( "-", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
@@ -450,7 +450,7 @@ public abstract class Number
         return new Procedure( "*", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
@@ -474,7 +474,7 @@ public abstract class Number
         return new Procedure( "/", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(

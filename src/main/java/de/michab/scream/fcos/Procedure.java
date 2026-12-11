@@ -39,7 +39,7 @@ public class Procedure
 
     /**
      * {@code true} if the body of this procedure is implemented in Java by
-     * overriding {@code _executeImpl2}.
+     * overriding {@code _executeImpl}.
      */
     private final boolean _javaDefined;
 
@@ -88,15 +88,15 @@ public class Procedure
      * @throws RuntimeX
      */
     @Override
-    protected final Thunk execute2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+    protected final Thunk execute( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
         throws RuntimeX
     {
         _context = ctx.getEnvironment();
 
-        return Primitives._evalCons2(
+        return Primitives._evalCons(
                 ctx,
                 args,
-                evaluated -> apply2(
+                evaluated -> apply(
                         ctx,
                         Scut.as( Cons.class, evaluated.getValue() ),
                         c ) );
@@ -116,13 +116,13 @@ public class Procedure
      * @return A thunk.
      * @throws RuntimeX
      */
-    public Thunk apply2( EvalCtx ctx, Cons args, Cont<EvalCtx> c  )
+    public Thunk apply( EvalCtx ctx, Cons args, Cont<EvalCtx> c  )
             throws RuntimeX
     {
         if ( _javaDefined )
-            return _executeImpl2( ctx, args, c );
+            return _executeImpl( ctx, args, c );
 
-        return _executeImpl2(
+        return _executeImpl(
                 new EvalCtx( _closure ),
                 args,
                 result -> c.accept( ctx.setValue( result.getValue() ) ) );

@@ -46,7 +46,7 @@ public class SyntaxIfTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> syntaxIf._executeImpl2( ctx, argList, cont ) );
+                cont -> syntaxIf._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );

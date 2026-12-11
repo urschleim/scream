@@ -212,7 +212,7 @@ public class SchemeObject
     }
 
     @Override
-    protected Thunk _executeImpl2(
+    protected Thunk _executeImpl(
             EvalCtx ctx,
             Cons args,
             Cont<EvalCtx> c )
@@ -245,7 +245,7 @@ public class SchemeObject
             Symbol symbol = (Symbol)args0;
             var args1 = args.listRef( 1 );
 
-            return Primitives._eval2(
+            return Primitives._eval(
                     ctx,
                     args1,
                     result -> _setAttribute( symbol, result.getValue(), result, c ) );
@@ -347,7 +347,7 @@ public class SchemeObject
         var rest = Scut.as(
                 Cons.class, list.getCdr() );
 
-        return Primitives._evalCons2(
+        return Primitives._evalCons(
                 ctx,
                 rest,
                 evaluated -> _call(
@@ -481,7 +481,7 @@ public class SchemeObject
     static private Syntax constructObjectSyntax = new Syntax( "make-object" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 1, args );
@@ -502,7 +502,7 @@ public class SchemeObject
                     SchemeString.class,
                     cons.getCar() );
 
-            return Primitives._evalCons2(
+            return Primitives._evalCons(
                     ctx,
                     arguments,
                     evaluated ->
@@ -523,7 +523,7 @@ public class SchemeObject
         return new Procedure( "scream:java:make-instance", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
@@ -558,7 +558,7 @@ public class SchemeObject
         return new Procedure( "scream:java:make-class", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
@@ -586,7 +586,7 @@ public class SchemeObject
         return new Procedure( "scream:java:make-class-object", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
@@ -619,7 +619,7 @@ public class SchemeObject
         return new Procedure( "scream:java:call", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
@@ -660,7 +660,7 @@ public class SchemeObject
         return new Procedure( "scream:java:to-fco", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                     Cont<EvalCtx> c ) throws RuntimeX
             {
                 if ( ! Cons.isProper( args ) )
@@ -693,7 +693,7 @@ public class SchemeObject
         return new Procedure( "object", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, args );
@@ -714,7 +714,7 @@ public class SchemeObject
         return new Procedure( "object?", e )
         {
             @Override
-            protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, args );

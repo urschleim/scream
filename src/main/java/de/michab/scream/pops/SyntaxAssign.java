@@ -27,7 +27,7 @@ public final class SyntaxAssign extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, args );
@@ -37,10 +37,10 @@ public final class SyntaxAssign extends Syntax
                 args.getCar() );
         var value = args.listRef( 1 );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 value,
-                result -> Primitives._assign2(
+                result -> Primitives._assign(
                         result,
                         symbol,
                         result.getValue(),

@@ -58,7 +58,7 @@ public class SyntaxTime extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, args );
@@ -68,7 +68,7 @@ public class SyntaxTime extends Syntax
         return () -> {
             TimeProbe tp =
                     new TimeProbe( getName().toString() ).start();
-            return Primitives._eval2(
+            return Primitives._eval(
                     ctx,
                     expression,
                     result -> _thunked_finish( tp, result, c ) );

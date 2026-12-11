@@ -35,7 +35,7 @@ public class OperationTest extends ScreamBaseTest
         var argList = parse( args, Cons.class );
 
         EvalCtx result = new Continuation<EvalCtx>().toStack(
-                cont -> op._executeImpl2( ctx, argList, cont ) );
+                cont -> op._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.
         assertSame( ctx, result );

@@ -86,7 +86,7 @@ public abstract class SyntaxLetValues
     static public final Syntax letValuesSyntax = new SyntaxLetValues( "let-values" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -98,7 +98,7 @@ public abstract class SyntaxLetValues
 
             validateBindings( bindings );
 
-            return Primitives._let_values2(
+            return Primitives._let_values(
                     ctx,
                     // TODO ENV_EXTEND
                     ctx.getEnvironment().extend( getName() ),
@@ -114,7 +114,7 @@ public abstract class SyntaxLetValues
     static public final Syntax letAsteriskValuesSyntax = new SyntaxLetValues( "let*-values" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
@@ -132,7 +132,7 @@ public abstract class SyntaxLetValues
             // The init expressions are evaluated in the extended environment
             // to make previous bindings visible.  This is done in a context of
             // its own, the caller's context is left untouched.
-            return Primitives._let_values2(
+            return Primitives._let_values(
                     new EvalCtx( extended ),
                     extended,
                     bindings,

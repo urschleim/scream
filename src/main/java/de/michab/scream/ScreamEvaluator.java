@@ -79,7 +79,7 @@ public final class ScreamEvaluator implements ScriptEngine
     /**
      * The continuation processor.
      */
-    private final Continuation<EvalCtx> _continuation2 =
+    private final Continuation<EvalCtx> _continuation =
             new Continuation<>();
 
     /**
@@ -234,7 +234,7 @@ public final class ScreamEvaluator implements ScriptEngine
     {
         EvalCtx evalContext = new EvalCtx( _interaction );
 
-        return evalImpl2(
+        return evalImpl(
                 evalContext,
                 new SchemeParser(
                         reader,
@@ -253,7 +253,7 @@ public final class ScreamEvaluator implements ScriptEngine
         return evalFco( new StringReader( script ) );
     }
 
-    private static Thunk evalImpl_2(
+    private static Thunk evalImpl_(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> s,
             Cont<EvalCtx> c )
@@ -264,19 +264,19 @@ public final class ScreamEvaluator implements ScriptEngine
         if ( newExpression == Port.EOF )
             return c.accept( ctx );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 newExpression,
-                result -> () -> evalImpl_2( result, s, c ) );
+                result -> () -> evalImpl_( result, s, c ) );
     }
 
-    private static Thunk evalImpl2(
+    private static Thunk evalImpl(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> s,
             Cont<EvalCtx> c )
                     throws RuntimeX
     {
-        return evalImpl_2(
+        return evalImpl_(
                 ctx.setValue( Cons.NIL ),
                 s,
                 c );
@@ -286,18 +286,18 @@ public final class ScreamEvaluator implements ScriptEngine
      * The continuation of the evaluation currently running on this thread,
      * for use by the interpreter's primitives.
      */
-    public static final ThreadLocal<Continuation<EvalCtx>> CONT2 =
+    public static final ThreadLocal<Continuation<EvalCtx>> CONT =
             new ThreadLocal<>();
 
-    private EvalCtx evalImpl2(
+    private EvalCtx evalImpl(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> spl )
                     throws RuntimeX
     {
         // Makes the continuation available in the interpreter.
-        CONT2.set( _continuation2 );
+        CONT.set( _continuation );
 
-        return toStack( _continuation2, c -> evalImpl2( ctx, spl, c ) );
+        return toStack( _continuation, c -> evalImpl( ctx, spl, c ) );
     }
 
     /**
@@ -398,7 +398,7 @@ public final class ScreamEvaluator implements ScriptEngine
             SchemeParser parser =
                     new SchemeParser( reader, file.toString() );
 
-            return evalImpl2(
+            return evalImpl(
                     new EvalCtx( e ),
                     parser::getExpression ).getValue();
         }
@@ -442,7 +442,7 @@ public final class ScreamEvaluator implements ScriptEngine
                         result.getValue(),
                         c );
 
-        return Primitives._eval2(
+        return Primitives._eval(
                 ctx,
                 operation.apply( Scut.as( elementType, args.getCar() ) ),
                 next );
@@ -502,7 +502,7 @@ public final class ScreamEvaluator implements ScriptEngine
     private final Syntax includeSyntax = new Syntax( "include" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -526,7 +526,7 @@ public final class ScreamEvaluator implements ScriptEngine
         return new Procedure( "eval", e )
         {
             @Override
-            protected Thunk _executeImpl2(
+            protected Thunk _executeImpl(
                     EvalCtx ctx,
                     Cons args,
                     Cont<EvalCtx> c )
@@ -540,7 +540,7 @@ public final class ScreamEvaluator implements ScriptEngine
                                 Environment.class,
                                 args.listRef( 1 ) ) );
 
-                return Primitives._eval2(
+                return Primitives._eval(
                         target,
                         args.listRef( 0 ),
                         result -> c.accept( ctx.setValue( result.getValue() ) ) );
@@ -556,17 +556,17 @@ public final class ScreamEvaluator implements ScriptEngine
     private final Syntax evalSyntax = new Syntax( "scream:eval" )
     {
         @Override
-        protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                 throws RuntimeX
         {
             checkArgumentCount( 1, args );
 
             // (2) Evaluates the quoted expression.
             Cont<EvalCtx> second =
-                    result -> Primitives._eval2( result, result.getValue(), c );
+                    result -> Primitives._eval( result, result.getValue(), c );
 
             // (1) Evaluate the quote expression.
-            return Primitives._eval2( ctx, args.getCar(), second );
+            return Primitives._eval( ctx, args.getCar(), second );
         }
     };
 
