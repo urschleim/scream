@@ -327,72 +327,98 @@ public class Primitives
     }
 
     /**
-     * Last phase of do iteration binding.
+     * Last phase of do iteration binding.  Creates the frame for the next
+     * iteration.  Each iteration gets new bindings, so closures and
+     * continuations created in different iterations do not share them.
      *
-     * @param ctx The evaluation context.  Its environment receives the
-     * bindings.
-     * @param toBind The bindings to perform.
+     * @param ctx The evaluation context.  Its environment is set to the new
+     * frame.
+     * @param parent The environment surrounding the do expression.  Also
+     * the parent of the new frame.
+     * @param vars The list of all loop variables.
+     * @param current The frame of the current iteration.  Variables without
+     * a step keep their value from this frame.
+     * @param toBind The (symbol . value) pairs of the evaluated steps.
      * @param c The continuation receiving the context.
      * @return A thunk.
      */
     private static Thunk _bindDoFinish(
             EvalCtx ctx,
+            Environment parent,
+            Cons vars,
+            Environment current,
             Cons toBind,
             Cont<EvalCtx> c )
     {
         return () -> {
-            if ( Cons.NIL == toBind )
-                return c.accept( ctx );
+            // TODO ENV_EXTEND
+            var frame = parent.extend( Symbol.createObject( "x_do" ) );
 
-            Cons current =
-                    Scut.as( Cons.class, toBind.getCar() );
-            Symbol variable =
-                    Scut.as( Symbol.class, current.getCar() );
-            FirstClassObject value =
-                    current.getCdr();
-            Cons remaining =
-                    Scut.as( Cons.class, toBind.getCdr() );
+            for ( Cons v = vars ; v != Cons.NIL ; v = (Cons)v.getCdr() )
+            {
+                var variable = Scut.as( Symbol.class, v.getCar() );
+                frame.define( variable, current.get( variable ) );
+            }
 
-            return _assign(
-                    ctx,
-                    variable,
-                    value,
-                    ignored -> _bindDoFinish( ctx, remaining, c ) );
+            for ( Cons p = toBind ; p != Cons.NIL ; p = (Cons)p.getCdr() )
+            {
+                var pair = (Cons)p.getCar();
+                frame.define(
+                        Scut.as( Symbol.class, pair.getCar() ),
+                        pair.getCdr() );
+            }
+
+            return c.accept( ctx.setEnvironment( frame ) );
         };
     }
 
     /**
      * Performs the iteration step bindings of a do expression.
      *
-     * @param ctx The evaluation context.  Its environment is used for the
-     * evaluation and finally receives the results.
-     * @param bindings The list of bindings to process.
-     * Format is like {@code ((<variable1> <init1>) ...)}.
+     * @param ctx The evaluation context.  Its environment is the frame of
+     * the current iteration and is used for the evaluation of the steps.
+     * @param parent The environment surrounding the do expression.
+     * @param vars The list of all loop variables.
+     * @param bindings The list of steps to process.
+     * Format is like {@code ((<variable1> <step1>) ...)}.
      * @param temporaryBound A list of (symbol, value) pairs holding
      * the evaluation results.
-     * @param c A continuation that receives the context.
+     * @param c A continuation that receives the context.  Its environment is
+     * the frame for the next iteration.
      * @return A thunk.
      */
     private static Thunk _bindDo(
             EvalCtx ctx,
+            Environment parent,
+            Cons vars,
             Cons bindings,
             Cons temporaryBound,
             Cont<EvalCtx> c )
     {
+        var current = ctx.getEnvironment();
+
         return () -> {
             if ( bindings == Cons.NIL )
-                return _bindDoFinish( ctx, temporaryBound, c );
+                return _bindDoFinish(
+                        ctx,
+                        parent,
+                        vars,
+                        current,
+                        temporaryBound,
+                        c );
 
-            Cons current =
+            Cons step =
                     Scut.as( Cons.class, bindings.getCar() );
             Symbol variable =
-                    Scut.as( Symbol.class, current.listRef(0) );
+                    Scut.as( Symbol.class, step.listRef(0) );
             FirstClassObject init =
-                    current.listRef(1);
+                    step.listRef(1);
 
             Cont<EvalCtx> evalResult = result -> {
                 return _bindDo(
-                        ctx,
+                        ctx.setEnvironment( current ),
+                        parent,
+                        vars,
                         (Cons)bindings.getCdr(),
                         new Cons(
                                 new Cons( variable, result.getValue() ),
@@ -1063,7 +1089,10 @@ public class Primitives
     /**
      * The iteration step of a do syntax.
      *
-     * @param ctx The evaluation context.
+     * @param ctx The evaluation context.  Its environment is the frame of the
+     * current iteration.
+     * @param parent The environment surrounding the do expression.
+     * @param vars The list of all loop variables.
      * @param test The test and result expressions.
      * @param steps The variable steps.
      * @param commands The commands executed in each iteration.
@@ -1072,23 +1101,29 @@ public class Primitives
      */
     private static Thunk _iteration(
             EvalCtx ctx,
+            Environment parent,
+            Cons vars,
             Cons test,
             Cons steps,
             Cons commands,
             Cont<EvalCtx> c
             )
     {
+        var current = ctx.getEnvironment();
         var results = (Cons)test.getCdr();
 
         // Without result expressions the value of the test is the result.
         Cont<EvalCtx> finish =
                 trueResult -> results == Cons.NIL ?
                         c.accept( trueResult ) :
-                        _begin( ctx, results, c );
+                        _begin( ctx.setEnvironment( current ), results, c );
 
+        // The environment of the context is the frame of the next iteration.
         Cont<EvalCtx> restart =
                 unused -> _iteration(
                         ctx,
+                        parent,
+                        vars,
                         test,
                         steps,
                         commands,
@@ -1096,7 +1131,9 @@ public class Primitives
 
         Cont<EvalCtx> loopInit =
                 unused -> _bindDo(
-                        ctx,
+                        ctx.setEnvironment( current ),
+                        parent,
+                        vars,
                         steps,
                         Cons.NIL,
                         restart );
@@ -1104,7 +1141,7 @@ public class Primitives
         // Process the command list.
         Cont<EvalCtx> loopPerform =
                 falseResult -> _begin(
-                        ctx,
+                        ctx.setEnvironment( current ),
                         commands,
                         loopInit );
         return _if(
@@ -1138,9 +1175,17 @@ public class Primitives
     {
         var original = ctx.getEnvironment();
 
+        // The list of all loop variables.
+        Cons vars = Cons.NIL;
+        for ( Cons p = inits ; p != Cons.NIL ; p = (Cons)p.getCdr() )
+            vars = new Cons( ((Cons)p.getCar()).getCar(), vars );
+        final var allVars = vars;
+
         Cont<EvalCtx> iteration =
                 bound -> _iteration(
                         _detach( bound, original ),
+                        original,
+                        allVars,
                         test,
                         steps,
                         commands,
