@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2024 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream;
 
@@ -43,7 +43,6 @@ import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Exceptions_6_11;
 import de.michab.scream.pops.PrimitiveProcedures;
 import de.michab.scream.pops.Primitives;
-import de.michab.scream.pops.REGS;
 import de.michab.scream.pops.SyntaxAnd;
 import de.michab.scream.pops.SyntaxAssign;
 import de.michab.scream.pops.SyntaxBegin;
@@ -305,6 +304,7 @@ public final class ScreamEvaluator implements ScriptEngine
         return () -> evalImpl_( e, s, previousResult, c );
     }
 
+    @Deprecated
     private static Thunk evalImpl(
             Environment e,
             SupplierX<FirstClassObject,RuntimeX> s,
@@ -339,6 +339,7 @@ public final class ScreamEvaluator implements ScriptEngine
     public static final ThreadLocal<Continuation<EvalCtx>> CONT2 =
             new ThreadLocal<>();
 
+    @Deprecated
     private FirstClassObject evalImpl(
             Environment env,
             SupplierX<FirstClassObject,RuntimeX> spl )

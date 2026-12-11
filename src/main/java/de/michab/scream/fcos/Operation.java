@@ -10,6 +10,7 @@ import java.util.Set;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -22,7 +23,7 @@ import de.michab.scream.util.Scut;
  * @author Michael Binz
  */
 public abstract class Operation
-extends FirstClassObject
+    extends FirstClassObject
 {
     /**
      * The name of the type as used by error reporting.
@@ -76,7 +77,7 @@ extends FirstClassObject
     }
 
     /**
-     * Used for scheme defined @{code Operation} objects.
+     * Used for scheme-defined @{code Operation} objects.
      *
      * @param formalArguments The operation's formal arguments as specified in
      *        the source code.
@@ -194,6 +195,45 @@ extends FirstClassObject
      * @return A thunk.
      * @throws RuntimeX
      */
+    private Thunk _bind2( EvalCtx ctx, Cons argNames, Cons argValues, Cont<EvalCtx> c )
+            throws RuntimeX
+    {
+        if ( argNames != Cons.NIL && argValues == Cons.NIL)
+            // Cannot happen since we check in _activate.
+            throw new InternalError( "NotEnough" );
+        if ( argNames == Cons.NIL && argValues == Cons.NIL )
+            return c.accept( ctx );
+        if ( argNames == Cons.NIL && isVariadic() )
+        {
+            ctx.getEnvironment().define( _rest, argValues );
+            return c.accept( ctx );
+        }
+        if ( argNames == Cons.NIL && ! isVariadic() )
+        {
+            // Cannot happen since we check in _activate.
+            throw new InternalError( "TooMany" );
+        }
+
+        Symbol name =
+                (Symbol)argNames.getCar();
+        FirstClassObject value =
+                argValues.getCar();
+        ctx.getEnvironment().define( name, value );
+
+        return () -> _bind2( ctx, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
+    }
+    /**
+     * Binds the argument values to their respective names in the
+     * passed environment.
+     *
+     * @param e The environment that receives the bindings.
+     * @param argNames The names to bind.
+     * @param argValues The values to bind.
+     * @param c The continuation receiving the extended environment.
+     * @return A thunk.
+     * @throws RuntimeX
+     */
+    @Deprecated
     private Thunk _bind( Environment e, Cons argNames, Cons argValues, Cont<Environment> c )
             throws RuntimeX
     {
@@ -369,6 +409,28 @@ extends FirstClassObject
      * @return
      * @throws RuntimeX
      */
+    protected Thunk _executeImpl2( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
+            throws RuntimeX
+    {
+        checkArgumentCount( args );
+
+        // TODO ENV_EXTEND
+        var originalEnv =
+            ctx.getEnvironment() ;
+        ctx.setEnvironment(
+            originalEnv.extend( getName() ) );
+
+        if ( isVariadic() )
+            ctx.getEnvironment().define( _rest, Cons.NIL );
+
+        return () -> _bind2(
+                ctx,
+                _formalArguments,
+                args,
+                env -> Primitives._begin2( env, _body, Primitives.resetEnvironment(
+                    originalEnv, c ) ) );
+    }
+    @Deprecated
     protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
             throws RuntimeX
     {
@@ -396,6 +458,26 @@ extends FirstClassObject
      * @return
      * @throws RuntimeX
      */
+    protected Thunk execute2(
+            EvalCtx ctx,
+            Cons args,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
+        return _executeImpl2( ctx, args, c );
+    }
+
+    /**
+     * Holds the function implementation. This must be only overridden by the
+     * implementation of Procedure.
+     *
+     * @param e
+     * @param args
+     * @param c
+     * @return
+     * @throws RuntimeX
+     */
+    @Deprecated
     protected Thunk execute(
             Environment e,
             Cons args,

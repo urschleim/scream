@@ -26,12 +26,23 @@ public class SyntaxOr extends Syntax
     }
 
     @Override
+    @Deprecated
     protected Thunk _executeImpl( Environment e, Cons args,
             Cont<FirstClassObject> c ) throws RuntimeX
     {
+        return _executeImpl2(
+                new EvalCtx( e ),
+                args,
+                new EvalCtxAdapter( c ) );
+    }
+
+    @Override
+    protected Thunk _executeImpl2( EvalCtx e, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
+    {
         checkArgumentCount( 0, Integer.MAX_VALUE, args );
 
-        return Primitives._or(
+        return Primitives._or2(
                 e,
                 args,
                 c);

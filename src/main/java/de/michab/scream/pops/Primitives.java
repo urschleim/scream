@@ -92,61 +92,6 @@ public class Primitives
     /**
      * Shortcut and.
      *
-     * @param e The environment for evaluation.
-     * @param expressions The list of tests.
-     * @param previousResult The value of the previous test.
-     * @param c The continuation.
-     * @return A thunk.
-     */
-    @Deprecated
-    private static Thunk _and(
-            Environment e,
-            Cons expressions,
-            FirstClassObject previousResult,
-            Cont<FirstClassObject> c )
-    {
-        if ( expressions == Cons.NIL )
-            return () -> c.accept( previousResult );
-        if ( ! Bool.isTrue( previousResult ) )
-            return () -> c.accept( previousResult );
-
-        Cont<FirstClassObject> next =
-                fco -> _and(
-                        e,
-                        (Cons)expressions.getCdr(),
-                        fco,
-                        c);
-
-        return Primitives._eval(
-                e,
-                expressions.getCar(),
-                next );
-    }
-
-    /**
-     * Shortcut and.
-     *
-     * @param e The environment for evaluation.
-     * @param expressions The list of tests.
-     * @param c The continuation.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _and(
-            Environment e,
-            Cons expressions,
-            Cont<FirstClassObject> c )
-    {
-        return _and(
-                e,
-                expressions,
-                Bool.T,
-                c );
-    }
-
-    /**
-     * Shortcut and.
-     *
      * @param ctx The evaluation context.
      * @param expressions The list of tests.
      * @param c The continuation receiving the context holding {@code #t}
@@ -1196,31 +1141,6 @@ public class Primitives
     /**
      * Shortcut or.
      *
-     * @param e The environment for evaluation.
-     * @param expressions The list of tests.
-     * @param c The continuation.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _or(
-            Environment e,
-            Cons expressions,
-            Cont<FirstClassObject> c )
-    {
-        if ( expressions == Cons.NIL )
-            return () -> c.accept( Bool.F );
-
-        return Primitives._eval(
-                e,
-                expressions.getCar(),
-                fco -> Bool.isTrue( fco ) ?
-                        c.accept( fco ) :
-                        _or( e, (Cons)expressions.getCdr(), c ) );
-    }
-
-    /**
-     * Shortcut or.
-     *
      * @param ctx The evaluation context.
      * @param expressions The list of tests.
      * @param c The continuation receiving the context holding the value of
@@ -1640,5 +1560,27 @@ public class Primitives
                                 Cons.NIL,
                                 list,
                                 c ) ) );
+    }
+
+    /**
+     * Resets the environment to its parent environment.  Used when leaving a
+     * scope.
+     *
+     * @param c The continuation to call with the context holding the parent
+     * environment.
+     * @return A continuation that pops the environment of the context it
+     * receives and then forwards the context to the passed continuation.
+     */
+    public static Cont<EvalCtx> popEnvironment( Cont<EvalCtx> ctx )
+    {
+        return toPop -> ctx.accept(
+                toPop.setEnvironment(
+                        toPop.getEnvironment().getParent() ) );
+    }
+    public static Cont<EvalCtx> resetEnvironment( Environment e, Cont<EvalCtx> ctx )
+    {
+        return toPop -> ctx.accept(
+                toPop.setEnvironment(
+                        e ) );
     }
 }
