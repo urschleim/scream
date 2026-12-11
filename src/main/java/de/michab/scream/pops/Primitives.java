@@ -990,10 +990,15 @@ public class Primitives
         // that keeps the evaluation results
         // and *then* creates and updates a new environment.
         Cont<EvalCtx> begin =
-                bound -> _begin2(
+                bound -> {
+                    // Keeps the deprecated interpreter register in sync until
+                    // continuations no longer depend on it.
+                    REGS.CENV( bound.getEnvironment() );
+                    return _begin2(
                         _detach( bound, original ),
                         body,
                         _rejoin( ctx, c ) );
+                };
 
         return _bind2(
                 ctx,
@@ -1033,6 +1038,7 @@ public class Primitives
                         begin );
 
         return _defineSymbols(
+                // TODO ENV_EXTEND
                 e.extend( Symbol.createObject( "x_letrec" ) ),
                 symbols,
                 Cons.NIL,
@@ -1059,6 +1065,7 @@ public class Primitives
             Cont<EvalCtx> c )
     {
         // The bindings and the body are evaluated in a context of their own.
+        // TODO ENV_EXTEND
         var inner = new EvalCtx(
                 ctx.getEnvironment().extend(
                         Symbol.createObject( "x_letrec" ) ) );
@@ -1377,6 +1384,7 @@ public class Primitives
 
         return _bind(
                 e,
+                // TODO ENV_EXTEND
                 e.extend( Symbol.createObject( "x_do" ) ),
                 inits,
                 iteration );
@@ -1416,39 +1424,12 @@ public class Primitives
 
         return _bind2(
                 ctx,
+                // TODO ENV_EXTEND
                 original.extend( Symbol.createObject( "x_do" ) ),
                 inits,
                 iteration );
     }
 
-    @Deprecated
-    private static Thunk _map(
-            Environment env,
-            Procedure procedure,
-            Cons results,
-            Cons remaining,
-            Cont<FirstClassObject> result )
-    {
-        return () -> {
-            if ( Cons.NIL == remaining )
-                return result.accept( Cons.reverse( results ) );
-
-            Cons next = Scut.as( Cons.class, remaining.getCdr() );
-
-            Cont<FirstClassObject> step = r -> {
-                return _map(
-                        env,
-                        procedure,
-                        new Cons( r, results ),
-                        next,
-                        result );
-            };
-
-            return procedure.apply(
-                    new Cons( remaining.getCar() ),
-                    step );
-            };
-    }
     private static Thunk _map2(
             EvalCtx ctx,
             Procedure procedure,
@@ -1477,36 +1458,6 @@ public class Primitives
                     new Cons( remaining.getCar() ),
                     step );
             };
-    }
-
-    /**
-     * Maps a single-argument-procedure to each element in the passed list and
-     * returns the results for each call in its result list.
-     *
-     * @param e The environment used for evaluation.
-     * @param procedure A symbol that must evaluate to a procedure.
-     * @param list A list of argument lists for procedure.
-     * @param c Returns a list of the results.
-     * @return A thunk.
-     */
-    @Deprecated
-    public static Thunk _map(
-            Environment e,
-            Symbol procedure,
-            Cons list,
-            Cont<FirstClassObject> c )
-    {
-        return _eval(
-                e,
-                procedure,
-                fco -> _cast(
-                        Procedure.class,
-                        fco,
-                        proc -> _map(
-                                e,
-                                proc,
-                                Cons.NIL,
-                                list, c )   ) );
     }
 
     /**

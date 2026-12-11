@@ -94,9 +94,9 @@ public abstract class SyntaxLet
     static public final Syntax letSyntax = new SyntaxLet( "let" )
     {
         private Thunk namedLet(
-                Environment e,
+                EvalCtx ctx,
                 Cons args,
-                Cont<FirstClassObject> c )
+                Cont<EvalCtx> c )
             throws RuntimeX
         {
             checkArgumentCount( 3, Integer.MAX_VALUE, args );
@@ -111,7 +111,8 @@ public abstract class SyntaxLet
             var arguments = Scut.assertUnique(
                     validateBindings( bindings ) ).reverse();
 
-            var extended = e.extend( "named-let" );
+            // TODO ENV_EXTEND
+            var extended = ctx.getEnvironment().extend( "named-let" );
 
             var pbody = new Procedure(
                     extended,
@@ -121,32 +122,44 @@ public abstract class SyntaxLet
 
             extended.define( variable, pbody );
 
-            // Receives the list of init expressions and calls
-            // the body.
-            Cont<Cons> exec = initList -> {
+            // Receives the context holding the list of init expressions and
+            // calls the body.  Procedures do not yet support evaluation
+            // contexts, so the result is received as a plain value.
+            Cont<EvalCtx> exec = initList -> {
                 return pbody.apply(
-                        initList,
-                        c );
+                        Scut.as( Cons.class, initList.getValue() ),
+                        result -> c.accept( ctx.setValue( result ) ) );
             };
 
             // Pulls the init expressions out of the bindings and
             // executes the body.
-            return Primitives._map(
-                    e,
+            return Primitives._map2(
+                    ctx,
                     Symbol.createObject( "cadr" ),
                     bindings,
                     mapped -> Primitives._cast(
                             Cons.class,
-                            mapped,
-                            cons -> Primitives._evalCons( e, cons, exec ) ) );
+                            mapped.getValue(),
+                            cons -> Primitives._evalCons2( ctx, cons, exec ) ) );
         }
 
         @Override
+        @Deprecated
         protected Thunk _executeImpl( Environment e, Cons args,
                 Cont<FirstClassObject> c ) throws RuntimeX
         {
+            return _executeImpl2(
+                    new EvalCtx( e ),
+                    args,
+                    new EvalCtxAdapter( c ) );
+        }
+
+        @Override
+        protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
+        {
             if ( FirstClassObject.is( Symbol.class, args.getCar() ) )
-                return namedLet( e, args, c );
+                return namedLet( ctx, args, c );
 
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -158,9 +171,10 @@ public abstract class SyntaxLet
             Scut.assertUnique(
                     validateBindings( bindings ) );
 
-            return Primitives._let(
-                    e,
-                    e.extend( getName() ),
+            return Primitives._let2(
+                    ctx,
+                    // TODO ENV_EXTEND
+                    ctx.getEnvironment().extend( getName() ),
                     bindings,
                     body,
                     c);
@@ -188,6 +202,7 @@ public abstract class SyntaxLet
 
             validateBindings( bindings );
 
+            // TODO ENV_EXTEND
             var extended = e.extend( getName() );
 
             return Primitives._let(

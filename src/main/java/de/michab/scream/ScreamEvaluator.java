@@ -144,6 +144,7 @@ public final class ScreamEvaluator implements ScriptEngine
         _factory =
                 interpreter;
         _schemeReport =
+                // TODO ENV_EXTEND
                 _topLevelEnvironment.extend( "tle-interpreter" );
         _schemeReport.define(
                 Symbol.createObject( "scream:tle-interpreter" ),
@@ -155,6 +156,7 @@ public final class ScreamEvaluator implements ScriptEngine
                 schemeExtensions );
         FirstClassObject.setConstant(
                 _schemeReport );
+        // TODO ENV_EXTEND
         _interaction = _schemeReport.extend(
                 "interaction" );
 
@@ -642,6 +644,7 @@ public final class ScreamEvaluator implements ScriptEngine
      */
     private Environment createTle()
     {
+        // TODO ENV_EXTEND
         var result = createNullEnvironment().extend( "tle-common" );
 
         try

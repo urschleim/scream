@@ -1247,31 +1247,6 @@ public class PrimitivesTest extends ScreamBaseTest
         assertEquals( Code.SYMBOL_NOT_DEFINED, rx.getCode() );
     }
 
-    @Test
-    @Deprecated
-    public void x_map() throws Exception
-    {
-        try
-        {
-            var iev = scriptEngine().getInteraction();
-
-            Cons expected = parse( "(b d f)" ).as( Cons.class );
-
-            var result = cont().toStack(
-                    cont -> Primitives._map(
-                            iev,
-                            s("cadr"),
-                            Scut.as( Cons.class, parse( "((a b)(c d)(e f))" ) ),
-                            cont ) );
-
-            assertEqualq( expected, result );
-        }
-        catch ( Exception e )
-        {
-            fail( e.toString() );
-        }
-    }
-
     private FirstClassObject _map2( Environment env, Symbol procedure, String list )
             throws Exception
     {

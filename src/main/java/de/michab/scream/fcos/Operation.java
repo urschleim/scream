@@ -436,6 +436,7 @@ public abstract class Operation
     {
         checkArgumentCount( args );
 
+        // TODO ENV_EXTEND
         final var ex = e.extend( getName() );
 
         if ( isVariadic() )

@@ -102,6 +102,7 @@ public abstract class SyntaxLetValues
 
             return Primitives._let_values(
                     e,
+                    // TODO ENV_EXTEND
                     e.extend( getName() ),
                     bindings,
                     body,
@@ -127,6 +128,7 @@ public abstract class SyntaxLetValues
 
             validateBindings( bindings );
 
+            // TODO ENV_EXTEND
             var extended = e.extend( getName() );
 
             return Primitives._let_values(
