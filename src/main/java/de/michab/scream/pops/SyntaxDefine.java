@@ -32,17 +32,6 @@ public class SyntaxDefine extends Syntax
     }
 
     @Override
-    @Deprecated
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
-    {
-        return _executeImpl2(
-                new EvalCtx( e ),
-                args,
-                new EvalCtxAdapter( c ) );
-    }
-
-    @Override
     protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
             Cont<EvalCtx> c ) throws RuntimeX
     {

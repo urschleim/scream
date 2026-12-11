@@ -8,7 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -25,17 +24,6 @@ public final class SyntaxAssign extends Syntax
     private SyntaxAssign()
     {
         super( "set!" );
-    }
-
-    @Override
-    @Deprecated
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
-    {
-        return _executeImpl2(
-                new EvalCtx( e ),
-                args,
-                new EvalCtxAdapter( c ) );
     }
 
     @Override

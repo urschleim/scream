@@ -11,6 +11,7 @@ import java.util.Set;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.pops.EvalCtx;
+import de.michab.scream.pops.EvalCtxAdapter;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -223,46 +224,6 @@ public abstract class Operation
         return () -> _bind2( ctx, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
     }
     /**
-     * Binds the argument values to their respective names in the
-     * passed environment.
-     *
-     * @param e The environment that receives the bindings.
-     * @param argNames The names to bind.
-     * @param argValues The values to bind.
-     * @param c The continuation receiving the extended environment.
-     * @return A thunk.
-     * @throws RuntimeX
-     */
-    @Deprecated
-    private Thunk _bind( Environment e, Cons argNames, Cons argValues, Cont<Environment> c )
-            throws RuntimeX
-    {
-        if ( argNames != Cons.NIL && argValues == Cons.NIL)
-            // Cannot happen since we check in _activate.
-            throw new InternalError( "NotEnough" );
-        if ( argNames == Cons.NIL && argValues == Cons.NIL )
-            return c.accept( e );
-        if ( argNames == Cons.NIL && isVariadic() )
-        {
-            e.define( _rest, argValues );
-            return c.accept( e );
-        }
-        if ( argNames == Cons.NIL && ! isVariadic() )
-        {
-            // Cannot happen since we check in _activate.
-            throw new InternalError( "TooMany" );
-        }
-
-        Symbol name =
-                (Symbol)argNames.getCar();
-        FirstClassObject value =
-                argValues.getCar();
-        e.define( name, value );
-
-        return () -> _bind( e, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
-    }
-
-    /**
      * Set this operation's symbolic name.  Default name is 'anonymous'.
      *
      * @param name The symbolic name for the operation.
@@ -434,19 +395,10 @@ public abstract class Operation
     protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
             throws RuntimeX
     {
-        checkArgumentCount( args );
-
-        // TODO ENV_EXTEND
-        final var ex = e.extend( getName() );
-
-        if ( isVariadic() )
-            ex.define( _rest, Cons.NIL );
-
-        return () -> _bind(
-                ex,
-                _formalArguments,
+        return _executeImpl2(
+                new EvalCtx( e ),
                 args,
-                env ->Primitives._begin( env, _body, c ) );
+                new EvalCtxAdapter( c ) );
     }
 
     /**

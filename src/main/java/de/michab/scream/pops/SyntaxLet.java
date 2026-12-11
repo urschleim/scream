@@ -8,7 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
-import de.michab.scream.fcos.Environment;
 import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.fcos.Symbol;
@@ -144,17 +143,6 @@ public abstract class SyntaxLet
         }
 
         @Override
-        @Deprecated
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
-        {
-            return _executeImpl2(
-                    new EvalCtx( e ),
-                    args,
-                    new EvalCtxAdapter( c ) );
-        }
-
-        @Override
         protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
@@ -190,17 +178,6 @@ public abstract class SyntaxLet
     static public final Syntax letAsteriskSyntax = new SyntaxLet( "let*" )
     {
         @Override
-        @Deprecated
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
-        {
-            return _executeImpl2(
-                    new EvalCtx( e ),
-                    args,
-                    new EvalCtxAdapter( c ) );
-        }
-
-        @Override
         protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
         {
@@ -235,17 +212,6 @@ public abstract class SyntaxLet
      */
     static public final Syntax letrecSyntax = new SyntaxLet( "letrec" )
     {
-        @Override
-        @Deprecated
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
-        {
-            return _executeImpl2(
-                    new EvalCtx( e ),
-                    args,
-                    new EvalCtxAdapter( c ) );
-        }
-
         @Override
         protected Thunk _executeImpl2( EvalCtx ctx, Cons args,
                 Cont<EvalCtx> c ) throws RuntimeX
