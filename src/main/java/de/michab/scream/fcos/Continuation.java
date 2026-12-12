@@ -6,6 +6,7 @@
 package de.michab.scream.fcos;
 
 import de.michab.scream.RuntimeX;
+import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
@@ -25,6 +26,11 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
     private final Cont<EvalCtx> _cont;
 
     /**
+     * The exception handlers that were active at the point of capture.
+     */
+    private final de.michab.scream.util.Continuation.Handlers _handlers;
+
+    /**
      * Create an instance.
      *
      * @param ctx The context at the point of capture.  Resuming the
@@ -40,6 +46,11 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
         _ctx = ctx;
         _environment = ctx.getEnvironment();
         _cont = continuation;
+
+        var current = ScreamEvaluator.CONT.get();
+        _handlers = current != null ?
+                current.exceptionHandlers() :
+                null;
     }
 
     /**
@@ -53,6 +64,11 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
     {
         // Recreates the original environment.
         _ctx.setEnvironment( _environment );
+
+        // Recreates the exception handlers.
+        var current = ScreamEvaluator.CONT.get();
+        if ( current != null )
+            current.exceptionHandlers( _handlers );
 
         return _cont.accept( _ctx.setValue( value ) );
     }
