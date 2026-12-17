@@ -5,13 +5,23 @@
  */
 package de.michab.scream.pops;
 
+import java.io.IOException;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.function.Predicate;
+
+import org.smack.util.FunctionalUtil.FunctionX;
+
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamEvaluator;
+import de.michab.scream.fcos.Bool;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Continuation;
 import de.michab.scream.fcos.Environment;
+import de.michab.scream.fcos.ErrorObject;
+import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
@@ -61,9 +71,11 @@ public abstract class Exceptions_6_11
                     if ( rx.getCode() == Code.RAISE )
                     {
                         // The continuation to use if we are continuable. This
-                        // may be null if the exception is not continuable.
+                        // is null if the exception is not continuable.
                         final Continuation continuableContinuation =
-                                (Continuation)rx.getArgument( 0 );
+                                rx.getArgument( 0 ) instanceof Continuation cc ?
+                                        cc :
+                                        null;
 
                         // Resuming the continuation also reinstalls the
                         // handlers active at the raise, including this one.
@@ -82,7 +94,14 @@ public abstract class Exceptions_6_11
                                 _exit );
                     }
 
-                    return () -> { throw rx; };
+                    // An error raised by the system or by (error ...).  The
+                    // handler receives the error as an error object.  It
+                    // cannot be continued, so if the handler returns, the
+                    // original error is passed on to the outer handlers.
+                    return handler.apply(
+                            ctx,
+                            Cons.create( new ErrorObject( rx ) ),
+                            result -> () -> { throw rx; } );
                 };
 
                 evaluator.pushExceptionHandler( _handler );
@@ -110,6 +129,10 @@ public abstract class Exceptions_6_11
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
+
+                // Raising an error object again passes on the original error.
+                if ( args.getCar() instanceof ErrorObject eo )
+                    return () -> { throw eo.getRuntimeX(); };
 
                 // Non-continuable.
                 return () ->  { throw Raise.mRaise( args ); };
@@ -151,36 +174,106 @@ public abstract class Exceptions_6_11
                 SchemeString message =
                         Scut.asNotNil( SchemeString.class, args.listRef( 0 ) );
 
-                var splitMessage = message.getValue().split( ":" );
+                var splitMessage = message.getValue().split( ":", 2 );
 
                 var irritants =
                         Cons.asArray(
                         Scut.as( Cons.class, args.getCdr() ) );
 
-                if ( splitMessage.length == 1 )
+                if ( splitMessage.length == 1 || splitMessage[1].isBlank() )
                 {
-                    RuntimeX result = new RuntimeX(
+                    throw new RuntimeX(
                             closure().getName(),
                             message,
                             irritants );
-
-                    throw result;
-                }
-                else if ( splitMessage.length == 2 )
-                {
-                    RuntimeX result = new RuntimeX(
-                            Symbol.createObject( splitMessage[0].strip() ),
-                            SchemeString.make( splitMessage[1].strip() ),
-                            irritants );
-                    throw result;
                 }
 
-                throw Raise.mSyntaxErrorF(
-                        getName(),
-                        message );
+                throw new RuntimeX(
+                        Symbol.createObject( splitMessage[0].strip() ),
+                        SchemeString.make( splitMessage[1].strip() ),
+                        irritants );
             }
         };
     }
+
+    /**
+     * Creates a one-argument procedure that operates on the error object
+     * passed as argument.
+     */
+    static private Procedure errorObjectProc(
+            Environment e,
+            String name,
+            FunctionX<ErrorObject, FirstClassObject, RuntimeX> op )
+    {
+        return new Procedure( name, e )
+        {
+            @Override
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
+                            throws RuntimeX
+            {
+                checkArgumentCount( 1, args );
+
+                var result = op.apply(
+                        Scut.asNotNil( ErrorObject.class, args.listRef( 0 ) ) );
+
+                return c.accept( ctx.setValue( result ) );
+            }
+        };
+    }
+
+    /**
+     * Creates a one-argument predicate that is {@code #f} for everything
+     * that is not an error object.
+     */
+    static private Procedure errorObjectPredicate(
+            Environment e,
+            String name,
+            Predicate<RuntimeX> test )
+    {
+        return new Procedure( name, e )
+        {
+            @Override
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
+                            throws RuntimeX
+            {
+                checkArgumentCount( 1, args );
+
+                var arg = args.listRef( 0 );
+
+                return c.accept( ctx.setValue( Bool.createObject(
+                        arg instanceof ErrorObject eo &&
+                        test.test( eo.getRuntimeX() ) ) ) );
+            }
+        };
+    }
+
+    /**
+     * @return {@code true} if the passed error or one of its causes is an
+     * I/O error.  Needed since errors are wrapped when they are
+     * raised in reflectively called Java code.
+     */
+    private static boolean isIoError( Throwable t )
+    {
+        for ( ; t != null ; t = t.getCause() )
+        {
+            if ( t instanceof IOException )
+                return true;
+            if ( t instanceof RuntimeX rx && rx.getCode() == Code.IO_ERROR )
+                return true;
+        }
+
+        return false;
+    }
+
+    private static final Set<Code> READ_ERRORS = EnumSet.of(
+            Code.PARSE_EXPECTED,
+            Code.PARSE_UNEXPECTED,
+            Code.PARSE_UNEXPECTED_EOF,
+            Code.SCAN_UNBALANCED_COMMENT,
+            Code.SCAN_UNBALANCED_QUOTE,
+            Code.SCAN_UNEXPECTED_CHAR );
 
     /**
      * Base operations setup.
@@ -195,6 +288,21 @@ public abstract class Exceptions_6_11
         tle.setPrimitive( withExceptionHandlerProc( tle ) );
         tle.setPrimitive( raiseProc( tle ) );
         tle.setPrimitive( raiseContinuableProc( tle ) );
+
+        tle.setPrimitive( errorObjectPredicate(
+                tle, "error-object?", rx -> true ) );
+        tle.setPrimitive( errorObjectPredicate(
+                tle, "file-error?", Exceptions_6_11::isIoError ) );
+        tle.setPrimitive( errorObjectPredicate(
+                tle, "read-error?", rx -> READ_ERRORS.contains( rx.getCode() ) ) );
+        tle.setPrimitive( errorObjectProc(
+                tle,
+                "error-object-message",
+                eo -> SchemeString.make( eo.getRuntimeX().getRawMessage() ) ) );
+        tle.setPrimitive( errorObjectProc(
+                tle,
+                "error-object-irritants",
+                eo -> eo.getRuntimeX().getIrritants() ) );
 
         return tle;
     }

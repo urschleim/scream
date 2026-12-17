@@ -740,7 +740,7 @@ public class Raise
         return new RuntimeX(
                 Code.RAISE,
                 continuable == null ?
-                        null :
+                        Cons.NIL :
                         new Continuation( ctx, continuable ),
                 fco );
     }

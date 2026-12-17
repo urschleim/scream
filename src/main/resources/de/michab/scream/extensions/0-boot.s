@@ -47,6 +47,7 @@
   "4-2-8-quasiquote.s"
   "6_2_Numerical_operations.s"
   "4-2-9-case-lambda.s"
+  "4-2-7-guard.s"
   "6-5-symbol.s"
   "6-9-bytevector.s"
   "cons-delayed.s"

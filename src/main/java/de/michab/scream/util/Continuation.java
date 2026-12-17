@@ -11,6 +11,7 @@ import org.smack.util.Holder;
 import org.smack.util.FunctionalUtil.SupplierX;
 
 import de.michab.scream.RuntimeX;
+import de.michab.scream.fcos.Procedure;
 
 /**
  * Trampoline-based continuation-passing infrastructure used to evaluate
@@ -124,6 +125,59 @@ public class Continuation<T>
     private Handlers _handlers;
 
     /**
+     * An immutable stack of the before and after thunks of the active
+     * {@code dynamic-wind} calls.  Because it is immutable it can be
+     * captured by a continuation, which uses it to run the thunks that are
+     * left or entered when it is resumed.
+     */
+    public static final class Winds
+    {
+        private final Procedure _before;
+        private final Procedure _after;
+        private final Winds _parent;
+        private final int _depth;
+
+        private Winds( Procedure before, Procedure after, Winds parent )
+        {
+            _before = before;
+            _after = after;
+            _parent = parent;
+            _depth = depth( parent ) + 1;
+        }
+
+        public Procedure before()
+        {
+            return _before;
+        }
+
+        public Procedure after()
+        {
+            return _after;
+        }
+
+        public Winds parent()
+        {
+            return _parent;
+        }
+
+        /**
+         * @param winds A stack of winds, may be {@code null}.
+         * @return The number of entries in the stack.
+         */
+        public static int depth( Winds winds )
+        {
+            return winds == null ?
+                    0 :
+                    winds._depth;
+        }
+    }
+
+    /**
+     * The active {@code dynamic-wind} calls.  {@code null} if empty.
+     */
+    private Winds _winds;
+
+    /**
      * Runs the passed thunk chain to completion, redirecting {@link RuntimeX}s
      * to the exception handler currently on top of the handler stack.
      *
@@ -201,11 +255,13 @@ public class Continuation<T>
         // were left on the stack by a non-local exit.
         var savedBase = _baseHandler;
         var savedHandlers = _handlers;
+        var savedWinds = _winds;
 
         try
         {
             _baseHandler = exceptionHandler;
             _handlers = null;
+            _winds = null;
 
             // Note: op.call(...) itself runs here, outside of trampoline()'s
             // catch. A synchronous throw from it (before it returns a Thunk)
@@ -224,6 +280,7 @@ public class Continuation<T>
         {
             _baseHandler = savedBase;
             _handlers = savedHandlers;
+            _winds = savedWinds;
         }
     }
 
@@ -321,5 +378,38 @@ public class Continuation<T>
     public void exceptionHandlers( Handlers handlers )
     {
         _handlers = handlers;
+    }
+
+    /**
+     * @return The stack of active {@code dynamic-wind} calls,
+     * {@code null} if there are none.
+     */
+    public Winds winds()
+    {
+        return _winds;
+    }
+
+    /**
+     * Replaces the stack of active {@code dynamic-wind} calls.
+     *
+     * @param winds A stack of winds received from {@link #winds()}.
+     */
+    public void winds( Winds winds )
+    {
+        _winds = winds;
+    }
+
+    /**
+     * Pushes a {@code dynamic-wind} call.
+     *
+     * @param before The before thunk.
+     * @param after The after thunk.
+     */
+    public void pushWind( Procedure before, Procedure after )
+    {
+        _winds = new Winds(
+                Objects.requireNonNull( before ),
+                Objects.requireNonNull( after ),
+                _winds );
     }
 }
