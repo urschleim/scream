@@ -339,5 +339,4 @@
 #|
  | (dynamic-wind before thunk after) r7rs 6.10 p53 procedure
  |#
-(define (dynamic-wind before thunk after)
-  (error "NOT_IMPLEMENTED" 'dynamic-wind))
+;; Implemented in Continuation.java

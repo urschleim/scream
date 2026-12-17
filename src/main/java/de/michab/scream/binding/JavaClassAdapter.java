@@ -472,7 +472,7 @@ final class JavaClassAdapter
         }
         catch ( InstantiationException | IllegalAccessException | IllegalArgumentException | InvocationTargetException e )
         {
-            throw Raise.mCreationFailed( method.getName() );
+            throw Raise.mCreationFailed( method.getName() ).addCause( e );
         }
     }
 
@@ -503,7 +503,7 @@ final class JavaClassAdapter
         catch ( InstantiationException | IllegalAccessException
                 | IllegalArgumentException | InvocationTargetException e )
         {
-            throw Raise.mCreationFailed( ctor.getName() );
+            throw Raise.mCreationFailed( ctor.getName() ).addCause( e );
         }
     }
 

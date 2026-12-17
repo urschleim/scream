@@ -6,6 +6,7 @@
 package de.michab.scream.language;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.smack.util.io.Redirect;
@@ -168,6 +169,439 @@ public class R7rs_6_11_Exceptions_Test extends ScreamBaseTest
                 (raise-continuable 'oops)))
 """,
               "1" );
+    }
+
+    /**
+     * Errors raised by the system can be caught by a handler.
+     */
+    @Test
+    public void primitiveErrorIsCatchable() throws Exception
+    {
+        expectFco(
+"""
+            (call/cc
+              (lambda (k)
+                (with-exception-handler
+                  (lambda (e) (k 'caught))
+                  (lambda () (+ 1 (car 1))))))
+""",
+              "caught" );
+    }
+
+    /**
+     * Errors raised by {@code (error ...)} can be caught by a handler.
+     * The handler receives the error as an object.
+     */
+    @Test
+    public void errorIsCatchable() throws Exception
+    {
+        try ( var stdout = new Redirect( StdStream.out ) )
+        {
+            expectFco(
+"""
+            (call/cc
+              (lambda (k)
+                (with-exception-handler
+                  (lambda (e) (display e) (k 'caught))
+                  (lambda () (error "op: a: b" 1 2)))))
+""",
+              "caught" );
+
+            assertEquals(
+                    "ERROR : op : a: b 1 2",
+                    stdout.content().get( 0 ) );
+        }
+    }
+
+    /**
+     * If the handler returns from a system error, the original error is
+     * passed on to the outer handler.
+     */
+    @Test
+    public void returningHandlerPassesOnOriginalError() throws Exception
+    {
+        expectFco(
+"""
+            (call/cc
+              (lambda (k)
+                (with-exception-handler
+                  (lambda (e) (k 'outer))
+                  (lambda ()
+                    (with-exception-handler
+                      (lambda (e) 'inner)
+                      (lambda () (car 1)))))))
+""",
+              "outer" );
+
+        expectError(
+"""
+            (with-exception-handler
+              (lambda (e) 'ignored)
+              (lambda () (car 1)))
+""",
+              Code.TYPE_ERROR );
+    }
+
+    /**
+     * Raising a caught error object again passes on the original error.
+     */
+    @Test
+    public void raiseErrorObject() throws Exception
+    {
+        expectError(
+"""
+            (with-exception-handler
+              (lambda (e) (raise e))
+              (lambda () (car 1)))
+""",
+              Code.TYPE_ERROR );
+    }
+
+    /**
+     * An error in an evaluation does not terminate a repl-like loop.
+     */
+    @Test
+    public void replSurvivesErrors() throws Exception
+    {
+        expectFco(
+"""
+            (define (try expr)
+              (call/cc
+                (lambda (k)
+                  (with-exception-handler
+                    (lambda (e) (k 'failed))
+                    (lambda () (eval expr (interaction-environment)))))))
+            (define (repl exprs)
+              (if (null? exprs)
+                  '()
+                  (cons (try (car exprs)) (repl (cdr exprs)))))
+            (repl '((+ 1 2) (car 1) undefined-symbol (error "x") 7))
+""",
+              "(3 failed failed failed 7)" );
+    }
+
+    /**
+     * An uncaught raise of an arbitrary object produces a printable error.
+     */
+    @Test
+    public void uncaughtRaiseHasMessage() throws Exception
+    {
+        var x = makeTester().expectError(
+                "(raise 'oops)",
+                Code.RAISE );
+
+        assertTrue( x.getMessage().contains( "oops" ) );
+    }
+
+    /**
+     * r7rs 6.11 p54
+     */
+    @Test
+    public void errorObjectAccessors() throws Exception
+    {
+        expectFco(
+"""
+            (define (catch thunk)
+              (call/cc
+                (lambda (k)
+                  (with-exception-handler
+                    (lambda (e) (k e))
+                    thunk))))
+            (define e (catch (lambda () (error "op: message" 1 "two"))))
+            (list
+              (error-object? e)
+              (error-object? 'oops)
+              (error-object-message e)
+              (error-object-irritants e)
+              (file-error? e)
+              (read-error? e)
+              (file-error? 'oops))
+""",
+              "(#t #f \"message\" (1 \"two\") #f #f #f)" );
+    }
+
+    @Test
+    public void errorObjectAccessors_wrongType() throws Exception
+    {
+        expectError( "(error-object-message 'oops)", Code.TYPE_ERROR );
+        expectError( "(error-object-irritants 1)", Code.TYPE_ERROR );
+    }
+
+    @Test
+    public void fileAndReadError() throws Exception
+    {
+        expectFco(
+"""
+            (define (catch thunk)
+              (call/cc
+                (lambda (k)
+                  (with-exception-handler
+                    (lambda (e) (k e))
+                    thunk))))
+            (list
+              (read-error? (catch (lambda () (read (open-input-string ")")))))
+              (file-error? (catch (lambda () (open-input-file "/does/not/exist.txt")))))
+""",
+              "(#t #t)" );
+    }
+
+    @Test
+    public void guard() throws Exception
+    {
+        expectFco(
+"""
+            (define local 10)
+            (list
+              (guard (e (#t 'caught)) (car 1))
+              (guard (e ((symbol? e) (list 'symbol e))) (raise 'oops))
+              (guard (e ((string? e) 'string) (else (+ local 1))) (raise 42))
+              (guard (e ((error-object? e) (error-object-message e)))
+                (error "op: msg" 1))
+              (guard (e (#t 'unused)) (+ local 5)))
+""",
+              "(caught (symbol oops) 11 \"msg\" 15)" );
+    }
+
+    /**
+     * If no clause matches the condition is raised again.
+     */
+    @Test
+    public void guardReraise() throws Exception
+    {
+        expectFco(
+"""
+            (guard (outer (#t (list 'outer (error-object? outer))))
+              (guard (inner ((string? inner) 'string))
+                (car 1)))
+""",
+              "(outer #t)" );
+
+        expectError(
+"""
+            (guard (e ((string? e) 'string))
+              (car 1))
+""",
+              Code.TYPE_ERROR );
+    }
+
+    /**
+     * The clauses of a guard are evaluated after leaving the guard body,
+     * so a repl loop can be continued from a clause.
+     */
+    @Test
+    public void guardInLoop() throws Exception
+    {
+        expectFco(
+"""
+            (define (loop exprs result)
+              (if (null? exprs)
+                  (reverse result)
+                  (guard (e (#t (loop (cdr exprs) (cons 'failed result))))
+                    (loop (cdr exprs)
+                          (cons (eval (car exprs) (interaction-environment))
+                                result)))))
+            (loop '((+ 1 2) (car 1) undefined-symbol 7) '())
+""",
+              "(3 failed failed 7)" );
+    }
+
+    /**
+     * r7rs 6.10 p53
+     */
+    @Test
+    public void dynamicWind_reentry() throws Exception
+    {
+        expectFco(
+"""
+            (let ((path '())
+                  (c #f))
+              (let ((add (lambda (s) (set! path (cons s path)))))
+                (dynamic-wind
+                  (lambda () (add 'connect))
+                  (lambda () (add (call/cc (lambda (c0) (set! c c0) 'talk1))))
+                  (lambda () (add 'disconnect)))
+                (if (< (length path) 4)
+                    (c 'talk2)
+                    (reverse path))))
+""",
+              "(connect talk1 disconnect connect talk2 disconnect)" );
+    }
+
+    @Test
+    public void dynamicWind_normalExitReturnsThunkValue() throws Exception
+    {
+        expectFco(
+"""
+            (define log '())
+            (define result
+              (dynamic-wind
+                (lambda () (set! log (cons 'before log)))
+                (lambda () 42)
+                (lambda () (set! log (cons 'after log)))))
+            (list result (reverse log))
+""",
+              "(42 (before after))" );
+    }
+
+    @Test
+    public void dynamicWind_nestedEscapeRunsAfterThunksInnerFirst() throws Exception
+    {
+        expectFco(
+"""
+            (define log '())
+            (define (note s) (set! log (cons s log)))
+            (call/cc
+              (lambda (k)
+                (dynamic-wind
+                  (lambda () (note 'in1))
+                  (lambda ()
+                    (dynamic-wind
+                      (lambda () (note 'in2))
+                      (lambda () (k 'escaped))
+                      (lambda () (note 'out2))))
+                  (lambda () (note 'out1)))))
+            (reverse log)
+""",
+              "(in1 in2 out2 out1)" );
+    }
+
+    /**
+     * An error caught by guard leaves the dynamic extent.
+     */
+    @Test
+    public void dynamicWind_guard() throws Exception
+    {
+        expectFco(
+"""
+            (define log '())
+            (define (note s) (set! log (cons s log)))
+            (define result
+              (guard (e (#t (note 'handled) 'recovered))
+                (dynamic-wind
+                  (lambda () (note 'before))
+                  (lambda () (car 1))
+                  (lambda () (note 'after)))))
+            (list result (reverse log))
+""",
+              "(recovered (before after handled))" );
+    }
+
+    /**
+     * A handler runs inside the dynamic extent of the raise.
+     */
+    @Test
+    public void dynamicWind_handlerRunsInsideExtent() throws Exception
+    {
+        expectFco(
+"""
+            (define log '())
+            (define (note s) (set! log (cons s log)))
+            (with-exception-handler
+              (lambda (e) (note 'handler) 1)
+              (lambda ()
+                (dynamic-wind
+                  (lambda () (note 'before))
+                  (lambda () (raise-continuable 'oops))
+                  (lambda () (note 'after)))))
+            (reverse log)
+""",
+              "(before handler after)" );
+    }
+
+    /**
+     * A repl that survives errors.
+     */
+    @Test
+    public void repl() throws Exception
+    {
+        try ( var stdout = new Redirect( StdStream.out ) )
+        {
+            expectFco(
+"""
+            (define (report-error e)
+              (display "Error: ")
+              (if (error-object? e)
+                  (display e)
+                  (begin (display "uncaught object: ") (write e)))
+              (newline))
+
+            (define (internal-error? e)
+              (and (error-object? e)
+                   (equal? (error-object-message e) "INTERNAL_ERROR")))
+
+            ;; Reports e.  Returns #t if the repl may continue.  Only after an
+            ;; internal error the user is asked.
+            (define (survive? e in)
+              (report-error e)
+              (or (not (internal-error? e))
+                  (begin
+                    (display "Internal error. Continue? (y/n) ")
+                    (flush-output-port (current-output-port))
+                    (eq? 'y (read in)))))
+
+            ;; Returns (ok value) or (error condition).
+            (define (try thunk)
+              (guard (e (#t (list 'error e)))
+                (list 'ok (thunk))))
+
+            (define (repl . args)
+              (let ((in (if (null? args) (current-input-port) (car args))))
+
+                (define (stop message)
+                  (display message)
+                  (newline))
+
+                (define (loop)
+                  (display "scheme> ")
+                  (flush-output-port (current-output-port))
+
+                  (let ((read-result (try (lambda () (read in)))))
+                    (if (eq? 'error (car read-result))
+                        (if (survive? (cadr read-result) in)
+                            (loop)
+                            (stop "REPL terminated."))
+                        (let ((input (cadr read-result)))
+                          (cond
+                            ;; Exit cleanly on EOF.
+                            ((eof-object? input)
+                             (newline)
+                             (stop "Exiting REPL."))
+
+                            ((or (eq? input 'exit) (eq? input 'quit))
+                             (stop "Goodbye!"))
+
+                            (else
+                             (let ((eval-result
+                                    (try
+                                      (lambda ()
+                                        (eval input (interaction-environment))))))
+                               (cond
+                                 ((eq? 'ok (car eval-result))
+                                  (write (cadr eval-result))
+                                  (newline)
+                                  (loop))
+                                 ((survive? (cadr eval-result) in)
+                                  (loop))
+                                 (else
+                                  (stop "REPL terminated."))))))))))
+
+                (loop)))
+
+            (repl (open-input-string "(+ 1 2) (car 1) undefined-symbol (error \\"op: failed\\" 1) (raise 'oops) 42 exit"))
+""",
+              "()" );
+
+            var all = String.join( "\n", stdout.content() );
+
+            // The messages are localized, so only the structure is checked.
+            assertTrue( all.contains( "scheme> 3" ) );
+            assertEquals(
+                    4,
+                    all.lines().filter( l -> l.contains( "Error: " ) ).count() );
+            assertTrue( all.contains( "Error: uncaught object: oops" ) );
+            assertTrue( all.contains( "scheme> 42" ) );
+            assertTrue( all.contains( "Goodbye!" ) );
+        }
     }
 
     /**
