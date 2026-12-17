@@ -32,8 +32,8 @@ public class SyntaxDefine extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -46,13 +46,13 @@ public class SyntaxDefine extends Syntax
         if ( first instanceof Symbol )
         {
             return Primitives._eval(
-                    e,
+                    ctx,
                     second,
-                    fco -> Primitives._define(
-                            e,
+                    result -> Primitives._define(
+                            result,
                             (Symbol)first,
-                            fco,
-                            ignored -> c.accept( Cons.NIL ) ) );
+                            result.getValue(),
+                            defined -> c.accept( defined.setValue( Cons.NIL ) ) ) );
         }
 
         // This is a lambda define...
@@ -78,14 +78,14 @@ public class SyntaxDefine extends Syntax
 
         return () -> {
             var value = new Procedure(
-                    e,
+                    ctx.getEnvironment(),
                     parameterList,
                     body ).setName( name );
             return Primitives._define(
-                    e,
+                    ctx,
                     name,
                     value,
-                    ignore -> c.accept( Cons.NIL ) );
+                    defined -> c.accept( defined.setValue( Cons.NIL ) ) );
         };
     }
 

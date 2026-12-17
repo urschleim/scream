@@ -28,8 +28,8 @@ public class SyntaxDefineValues extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -48,9 +48,13 @@ public class SyntaxDefineValues extends Syntax
                 args.listRef( 1 );
 
         return Primitives._eval(
-                e,
+                ctx,
                 expression,
-                fco -> Primitives._defineValues( e, formals, fco, c ) );
+                result -> Primitives._defineValues(
+                        result,
+                        formals,
+                        result.getValue(),
+                        c ) );
     }
 
     /**

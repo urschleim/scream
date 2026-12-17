@@ -7,7 +7,9 @@ package de.michab.scream.fcos;
 
 import org.smack.util.collections.WeakMapWithProducer;
 
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
+import de.michab.scream.util.Continuation.Cont;
 
 /**
  * Represents the Scheme symbol type.
@@ -58,11 +60,11 @@ extends FirstClassObject
     }
 
     @Override
-    protected Lambda _compile()
+    protected Compiled _compile()
     {
-        return new Lambda(
-                (e,c) ->
-                    Primitives._resolve( e, this, c ),
+        return new Compiled(
+                (EvalCtx ctx, Cont<EvalCtx> c) ->
+                    Primitives._resolve( ctx, this, c ),
                 "resolve " + toString() );
     }
 

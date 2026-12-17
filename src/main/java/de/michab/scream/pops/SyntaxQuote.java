@@ -26,16 +26,16 @@ public class SyntaxQuote extends Syntax
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, args );
 
-        var quoted = args.getCar();
-
-        return Primitives._quote(
-                        FirstClassObject.setConstant( quoted ),
-                        c );
+        // Quote the result as a constant.
+        return c.accept(
+            ctx.setValue(
+                FirstClassObject.setConstant(
+                    args.getCar() ) ) );
     }
 
     /**

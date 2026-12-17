@@ -10,6 +10,7 @@ import java.util.Set;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
@@ -22,7 +23,7 @@ import de.michab.scream.util.Scut;
  * @author Michael Binz
  */
 public abstract class Operation
-extends FirstClassObject
+    extends FirstClassObject
 {
     /**
      * The name of the type as used by error reporting.
@@ -76,7 +77,7 @@ extends FirstClassObject
     }
 
     /**
-     * Used for scheme defined @{code Operation} objects.
+     * Used for scheme-defined @{code Operation} objects.
      *
      * @param formalArguments The operation's formal arguments as specified in
      *        the source code.
@@ -194,18 +195,18 @@ extends FirstClassObject
      * @return A thunk.
      * @throws RuntimeX
      */
-    private Thunk _bind( Environment e, Cons argNames, Cons argValues, Cont<Environment> c )
+    private Thunk _bind( EvalCtx ctx, Cons argNames, Cons argValues, Cont<EvalCtx> c )
             throws RuntimeX
     {
         if ( argNames != Cons.NIL && argValues == Cons.NIL)
             // Cannot happen since we check in _activate.
             throw new InternalError( "NotEnough" );
         if ( argNames == Cons.NIL && argValues == Cons.NIL )
-            return c.accept( e );
+            return c.accept( ctx );
         if ( argNames == Cons.NIL && isVariadic() )
         {
-            e.define( _rest, argValues );
-            return c.accept( e );
+            ctx.getEnvironment().define( _rest, argValues );
+            return c.accept( ctx );
         }
         if ( argNames == Cons.NIL && ! isVariadic() )
         {
@@ -217,11 +218,10 @@ extends FirstClassObject
                 (Symbol)argNames.getCar();
         FirstClassObject value =
                 argValues.getCar();
-        e.define( name, value );
+        ctx.getEnvironment().define( name, value );
 
-        return () -> _bind( e, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
+        return () -> _bind( ctx, (Cons)argNames.getCdr(), (Cons)argValues.getCdr(), c );
     }
-
     /**
      * Set this operation's symbolic name.  Default name is 'anonymous'.
      *
@@ -369,40 +369,45 @@ extends FirstClassObject
      * @return
      * @throws RuntimeX
      */
-    protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
             throws RuntimeX
     {
         checkArgumentCount( args );
 
-        final var ex = e.extend( getName() );
+        // TODO ENV_EXTEND
+        var originalEnv =
+            ctx.getEnvironment() ;
+        ctx.setEnvironment(
+            originalEnv.extend( getName() ) );
 
         if ( isVariadic() )
-            ex.define( _rest, Cons.NIL );
+            ctx.getEnvironment().define( _rest, Cons.NIL );
 
         return () -> _bind(
-                ex,
+                ctx,
                 _formalArguments,
                 args,
-                env ->Primitives._begin( env, _body, c ) );
+                env -> Primitives._begin( env, _body, Primitives.resetEnvironment(
+                    originalEnv, c ) ) );
     }
 
     /**
      * Holds the function implementation. This must be only overridden by the
      * implementation of Procedure.
      *
-     * @param e
+     * @param ctx
      * @param args
      * @param c
      * @return
      * @throws RuntimeX
      */
     protected Thunk execute(
-            Environment e,
+            EvalCtx ctx,
             Cons args,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
                     throws RuntimeX
     {
-        return _executeImpl( e, args, c );
+        return _executeImpl( ctx, args, c );
     }
 
     /**
@@ -412,7 +417,7 @@ extends FirstClassObject
      * @return
      * @throws RuntimeX
      */
-    protected final Lambda _compile( Environment env, Cons args ) throws RuntimeX
+    protected final Compiled _compile( Environment env, Cons args ) throws RuntimeX
     {
         // See #160
         throw Raise.mInternalError( getClass() );

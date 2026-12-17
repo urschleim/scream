@@ -7,7 +7,7 @@ package de.michab.scream.fcos;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.pops.Primitives;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 import de.michab.scream.util.Scut;
@@ -194,11 +194,12 @@ public abstract class Number
             Cons list,
             long listLength,
             Cont<FirstClassObject> c )
+            throws RuntimeX
     {
         var zero = Int.createObject( 0 );
 
         if ( listLength == 0 )
-            return () -> Primitives._quote( zero, c );
+            return c.accept( zero );
 
         return () -> _add(
                 e,
@@ -285,7 +286,7 @@ public abstract class Number
         var one = Int.createObject( 1 );
 
         if ( listLength == 0 )
-            return () -> Primitives._quote( one, c );
+            return c.accept( one );
 
         return () -> _multiply(
                 e,
@@ -380,17 +381,17 @@ public abstract class Number
 
     private static Thunk doArithmetic(
             ArithmeticOperation opr,
-            Environment e,
+            EvalCtx ctx,
             Cons args,
             long argsLength,
-            Cont<FirstClassObject> c )
+            Cont<EvalCtx> c )
         throws RuntimeX
     {
         return opr.perform(
-                e,
+                ctx.getEnvironment(),
                 args,
                 argsLength,
-                c );
+                result -> c.accept( ctx.setValue( result ) ) );
     }
 
     /**
@@ -401,12 +402,12 @@ public abstract class Number
         return new Procedure( "+", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
                         Number::_x_add,
-                        e,
+                        ctx,
                         args,
                         checkArgumentCount(
                                 0,
@@ -425,12 +426,12 @@ public abstract class Number
         return new Procedure( "-", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
                         Number::_x_subtract,
-                        e,
+                        ctx,
                         args,
                         checkArgumentCount(
                                 1,
@@ -449,12 +450,12 @@ public abstract class Number
         return new Procedure( "*", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
                         Number::_x_multiply,
-                        e,
+                        ctx,
                         args,
                         checkArgumentCount(
                                 0,
@@ -473,12 +474,12 @@ public abstract class Number
         return new Procedure( "/", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 return doArithmetic(
                         Number::_x_divide,
-                        e,
+                        ctx,
                         args,
                         checkArgumentCount(
                                 1,

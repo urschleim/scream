@@ -266,6 +266,13 @@ public final class Environment
     }
 
     /**
+     * @return The parent environment, or null if this is the top-level environment.
+     */
+    public Environment getParent() {
+        return _parent;
+    }
+
+    /**
      * Set a primitive operation.  Primitive in this context means an operation
      * that is implemented as part of the Scream runtime system in Java.  A
      * primitive operation must have a name that is not the default name that

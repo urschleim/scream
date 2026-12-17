@@ -1,24 +1,25 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2022 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
 import de.michab.scream.RuntimeX;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 
 /**
- * A lambda encapsulation for an fco.
+ * The result of a compile-call.
  *
  * @author micbinz
  */
-public class Lambda extends FirstClassObject
+public class Compiled extends FirstClassObject
 {
     @FunctionalInterface
     public static interface L {
-        Thunk accept(Environment e, Cont<FirstClassObject> c) throws RuntimeX;
+        Thunk accept(EvalCtx e, Cont<EvalCtx> c) throws RuntimeX;
     }
 
     /**
@@ -36,22 +37,18 @@ public class Lambda extends FirstClassObject
      */
     private Cons _info;
 
-    public Lambda( L l, String name )
+    public Compiled( L l, String name )
     {
         _l = l;
         _name = name;
     }
-    public Lambda( L l, Symbol name )
-    {
-        this( l, name.toString() );
-    }
-    public Lambda( L l )
+    public Compiled( L l )
     {
         this( l, "anonymous" );
     }
 
     @Override
-    public Thunk evaluate( Environment e, Cont<FirstClassObject> c )
+    public Thunk ctEval( EvalCtx e, Cont<EvalCtx> c )
     {
         return () -> _l.accept( e, c );
     }
@@ -67,7 +64,7 @@ public class Lambda extends FirstClassObject
                 _info );
     }
 
-    public Lambda setInfo( Cons c )
+    public Compiled setInfo( Cons c )
     {
         _info = c;
         return this;

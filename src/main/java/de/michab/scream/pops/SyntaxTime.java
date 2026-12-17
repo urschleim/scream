@@ -10,7 +10,6 @@ import org.smack.util.TimeProbe;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Int;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -40,27 +39,27 @@ public class SyntaxTime extends Syntax
      */
     private Thunk finish(
             TimeProbe tp,
-            FirstClassObject evalResult,
-            Cont<FirstClassObject> c ) throws RuntimeX
+            EvalCtx evalResult,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         var result = new Cons(
                 Int.createObject( tp.stop().duration() ),
-                evalResult );
+                evalResult.getValue() );
 
-        return c.accept( result );
+        return c.accept( evalResult.setValue( result ) );
     }
 
     private Thunk _thunked_finish(
             TimeProbe tp,
-            FirstClassObject evalResult,
-            Cont<FirstClassObject> c )
+            EvalCtx evalResult,
+            Cont<EvalCtx> c )
     {
         return () -> finish( tp, evalResult, c );
     }
 
     @Override
-    protected Thunk _executeImpl( Environment e, Cons args,
-            Cont<FirstClassObject> c ) throws RuntimeX
+    protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+            Cont<EvalCtx> c ) throws RuntimeX
     {
         checkArgumentCount( 1, args );
 
@@ -70,9 +69,9 @@ public class SyntaxTime extends Syntax
             TimeProbe tp =
                     new TimeProbe( getName().toString() ).start();
             return Primitives._eval(
-                    e,
+                    ctx,
                     expression,
-                    fco -> _thunked_finish( tp, fco, c ) );
+                    result -> _thunked_finish( tp, result, c ) );
         };
     }
 

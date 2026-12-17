@@ -8,8 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
-import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Syntax;
 import de.michab.scream.util.Continuation.Cont;
@@ -88,8 +86,8 @@ public abstract class SyntaxLetValues
     static public final Syntax letValuesSyntax = new SyntaxLetValues( "let-values" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -101,8 +99,8 @@ public abstract class SyntaxLetValues
             validateBindings( bindings );
 
             return Primitives._let_values(
-                    e,
-                    e.extend( getName() ),
+                    ctx,
+                    getName(),
                     bindings,
                     body,
                     c);
@@ -115,8 +113,8 @@ public abstract class SyntaxLetValues
     static public final Syntax letAsteriskValuesSyntax = new SyntaxLetValues( "let*-values" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -127,14 +125,12 @@ public abstract class SyntaxLetValues
 
             validateBindings( bindings );
 
-            var extended = e.extend( getName() );
-
-            return Primitives._let_values(
-                    extended,
-                    extended,
+            return Primitives._let_values_star(
+                    ctx,
+                    getName(),
                     bindings,
                     body,
-                    c);
+                    c );
         }
     };
 }

@@ -8,7 +8,6 @@ package de.michab.scream.pops;
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Cons;
-import de.michab.scream.fcos.Environment;
 import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.fcos.Symbol;
@@ -94,9 +93,9 @@ public abstract class SyntaxLet
     static public final Syntax letSyntax = new SyntaxLet( "let" )
     {
         private Thunk namedLet(
-                Environment e,
+                EvalCtx ctx,
                 Cons args,
-                Cont<FirstClassObject> c )
+                Cont<EvalCtx> c )
             throws RuntimeX
         {
             checkArgumentCount( 3, Integer.MAX_VALUE, args );
@@ -111,7 +110,8 @@ public abstract class SyntaxLet
             var arguments = Scut.assertUnique(
                     validateBindings( bindings ) ).reverse();
 
-            var extended = e.extend( "named-let" );
+            // TODO ENV_EXTEND
+            var extended = ctx.getEnvironment().extend( "named-let" );
 
             var pbody = new Procedure(
                     extended,
@@ -121,32 +121,33 @@ public abstract class SyntaxLet
 
             extended.define( variable, pbody );
 
-            // Receives the list of init expressions and calls
-            // the body.
-            Cont<Cons> exec = initList -> {
+            // Receives the context holding the list of init expressions and
+            // calls the body.
+            Cont<EvalCtx> exec = initList -> {
                 return pbody.apply(
-                        initList,
+                        ctx,
+                        Scut.as( Cons.class, initList.getValue() ),
                         c );
             };
 
             // Pulls the init expressions out of the bindings and
             // executes the body.
             return Primitives._map(
-                    e,
+                    ctx,
                     Symbol.createObject( "cadr" ),
                     bindings,
                     mapped -> Primitives._cast(
                             Cons.class,
-                            mapped,
-                            cons -> Primitives._evalCons( e, cons, exec ) ) );
+                            mapped.getValue(),
+                            cons -> Primitives._evalCons( ctx, cons, exec ) ) );
         }
 
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             if ( FirstClassObject.is( Symbol.class, args.getCar() ) )
-                return namedLet( e, args, c );
+                return namedLet( ctx, args, c );
 
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -159,8 +160,8 @@ public abstract class SyntaxLet
                     validateBindings( bindings ) );
 
             return Primitives._let(
-                    e,
-                    e.extend( getName() ),
+                    ctx,
+                    getName(),
                     bindings,
                     body,
                     c);
@@ -176,8 +177,8 @@ public abstract class SyntaxLet
     static public final Syntax letAsteriskSyntax = new SyntaxLet( "let*" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -188,14 +189,12 @@ public abstract class SyntaxLet
 
             validateBindings( bindings );
 
-            var extended = e.extend( getName() );
-
-            return Primitives._let(
-                    extended,
-                    extended,
+            return Primitives._let_star(
+                    ctx,
+                    getName(),
                     bindings,
                     body,
-                    c);
+                    c );
         }
     };
 
@@ -207,8 +206,8 @@ public abstract class SyntaxLet
     static public final Syntax letrecSyntax = new SyntaxLet( "letrec" )
     {
         @Override
-        protected Thunk _executeImpl( Environment e, Cons args,
-                Cont<FirstClassObject> c ) throws RuntimeX
+        protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                Cont<EvalCtx> c ) throws RuntimeX
         {
             checkArgumentCount( 2, Integer.MAX_VALUE, args );
 
@@ -220,7 +219,7 @@ public abstract class SyntaxLet
             var symbols = validateBindings( bindings );
 
             return Primitives._letRec(
-                    e,
+                    ctx,
                     bindings,
                     body,
                     symbols,

@@ -14,7 +14,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.function.Function;
 
-import org.junit.jupiter.api.Test;
 import org.smack.util.FunctionalUtil.ConsumerTX;
 
 import de.michab.scream.RuntimeX.Code;
@@ -33,7 +32,9 @@ import de.michab.scream.util.Scut;
 /**
  * scream test support.
  *
- * Note that the tests testing the test support are also implemented here.
+ * Note that the tests testing the test support are implemented in
+ * {@link ScreamBaseTesterTest}.  They must not be placed here, since they
+ * would be inherited and executed by every test class.
  *
  * @author micbinz
  */
@@ -337,17 +338,5 @@ public class ScreamBaseTest
     protected Continuation<FirstClassObject> cont()
     {
         return new Continuation<FirstClassObject>();
-    }
-
-
-    @Test
-    public void makeTester_test() throws Exception
-    {
-        var t = makeTester();
-
-        // Uses state. 'a is defined in step 1.
-        t.execute( "(define a 1)" );
-        // 'a referenced in step 2.
-        t.expectFco( "a", "1" );
     }
 }

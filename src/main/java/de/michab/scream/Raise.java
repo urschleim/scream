@@ -19,6 +19,7 @@ import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.frontend.Token;
 import de.michab.scream.frontend.Token.Tk;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.SourcePosition;
 
@@ -724,19 +725,36 @@ public class Raise
      * exception is continuable and the result of the exception handler
      * defined by {@code (with-exception-handler ...)} will be passed.
      *
+     * @param ctx The context at the raise call.  Used for resuming
+     * a continuable exception.
      * @param continuable The continuation that handles the raise result if
      * continuable or {@code null} if the exception is non-continuable.
      * @param fco The raise procedure's parameter.
      * @return The initialized exception.
      */
-    public static RuntimeX mRaise( Cont<FirstClassObject> continuable, FirstClassObject fco )
+    public static RuntimeX mRaise(
+            EvalCtx ctx,
+            Cont<EvalCtx> continuable,
+            FirstClassObject fco )
     {
         return new RuntimeX(
                 Code.RAISE,
                 continuable == null ?
                         null :
-                        new Continuation( continuable, null ),
+                        new Continuation( ctx, continuable ),
                 fco );
+    }
+
+    /**
+     * A non-continuable raise.
+     *
+     * @param fco The raise procedure's parameter.
+     * @return The initialized exception.
+     * @see #mRaise(EvalCtx, Cont, FirstClassObject)
+     */
+    public static RuntimeX mRaise( FirstClassObject fco )
+    {
+        return mRaise( null, null, fco );
     }
 
     /**

@@ -5,8 +5,6 @@
  */
 package de.michab.scream.util;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Objects;
 
 import org.smack.util.Holder;
@@ -27,8 +25,9 @@ import de.michab.scream.RuntimeX;
  * redirected to whichever {@link Cont} is currently on top of the handler
  * stack maintained by {@link #pushExceptionHandler} /
  * {@link #popExceptionHandler}, which is how
- * {@code with-exception-handler} is implemented. Pushes and pops of that
- * handler stack must be balanced by the caller; an unmatched pop fails
+ * {@code with-exception-handler} is implemented.  The stack is immutable and
+ * can be captured and reinstalled, see {@link #exceptionHandlers()}, so
+ * that continuations can restore it.  An unmatched pop fails
  * fast (see {@link #popExceptionHandler}). All other, unchecked,
  * exceptions propagate natively.
  * <p>
@@ -92,11 +91,41 @@ public class Continuation<T>
         Thunk run() throws RuntimeX;
     }
 
-    private Deque<Cont<RuntimeX>> _exceptionHandlers = new ArrayDeque<>();
+    /**
+     * An immutable stack of exception handlers.  Because it is immutable it
+     * can be captured by a continuation and reinstalled when the continuation
+     * is resumed.
+     */
+    public static final class Handlers
+    {
+        private final Cont<RuntimeX> _handler;
+        private final Handlers _parent;
+
+        private Handlers( Cont<RuntimeX> handler, Handlers parent )
+        {
+            _handler = handler;
+            _parent = parent;
+        }
+    }
+
+    /**
+     * The handler of the currently running {@link #toStack} call.  It
+     * receives the exceptions no user handler is registered for.  It is not
+     * part of {@link #_handlers} and therefore not captured by
+     * continuations: A continuation can be resumed from a later
+     * {@code toStack} call, and exceptions have to be delivered to that call.
+     */
+    private Cont<RuntimeX> _baseHandler;
+
+    /**
+     * The stack of handlers installed by {@code with-exception-handler}.
+     * {@code null} if empty.
+     */
+    private Handlers _handlers;
 
     /**
      * Runs the passed thunk chain to completion, redirecting {@link RuntimeX}s
-     * to the exception handler currently on top of {@link #_exceptionHandlers}.
+     * to the exception handler currently on top of the handler stack.
      *
      * @param t The thunk to execute.
      * @throws RuntimeX If the exception handler invoked for a {@link RuntimeX}
@@ -119,7 +148,10 @@ public class Continuation<T>
                 // The passed exception continuation is called. If this in
                 // turn throws an exception then thunk processing is
                 // terminated.
-                t = _exceptionHandlers.peek().accept( rx );
+                var handlers = _handlers;
+                t = (handlers != null ?
+                        handlers._handler :
+                        _baseHandler).accept( rx );
             }
         }
     }
@@ -164,9 +196,16 @@ public class Continuation<T>
 
         _result.set( null );
 
+        // Nested calls, e.g. through include, must not see the handlers of
+        // the outer call.  The state is restored also if handlers
+        // were left on the stack by a non-local exit.
+        var savedBase = _baseHandler;
+        var savedHandlers = _handlers;
+
         try
         {
-            pushExceptionHandler( exceptionHandler );
+            _baseHandler = exceptionHandler;
+            _handlers = null;
 
             // Note: op.call(...) itself runs here, outside of trampoline()'s
             // catch. A synchronous throw from it (before it returns a Thunk)
@@ -183,7 +222,8 @@ public class Continuation<T>
         }
         finally
         {
-            popExceptionHandler();
+            _baseHandler = savedBase;
+            _handlers = savedHandlers;
         }
     }
 
@@ -230,10 +270,16 @@ public class Continuation<T>
         return () -> c.accept( supplier.get() );
     }
 
+    /**
+     * Pushes an exception handler.
+     *
+     * @param handler The handler to push.
+     */
     public void pushExceptionHandler( Cont<RuntimeX> handler )
     {
-        _exceptionHandlers.push(
-                Objects.requireNonNull( handler ) );
+        _handlers = new Handlers(
+                Objects.requireNonNull( handler ),
+                _handlers );
     }
 
     /**
@@ -248,10 +294,32 @@ public class Continuation<T>
      */
     public Cont<RuntimeX> popExceptionHandler()
     {
-        if ( _exceptionHandlers.isEmpty() )
+        if ( _handlers == null )
             throw new IllegalStateException(
                     "popExceptionHandler() called without a matching pushExceptionHandler()." );
 
-        return _exceptionHandlers.pop();
+        var result = _handlers._handler;
+        _handlers = _handlers._parent;
+        return result;
+    }
+
+    /**
+     * @return The current stack of exception handlers.  Can be reinstalled
+     * using {@link #exceptionHandlers(Handlers)}.
+     */
+    public Handlers exceptionHandlers()
+    {
+        return _handlers;
+    }
+
+    /**
+     * Replaces the stack of exception handlers.
+     *
+     * @param handlers A stack of handlers received from
+     * {@link #exceptionHandlers()}.
+     */
+    public void exceptionHandlers( Handlers handlers )
+    {
+        _handlers = handlers;
     }
 }

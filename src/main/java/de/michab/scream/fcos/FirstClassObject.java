@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2023 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
@@ -9,7 +9,7 @@ import java.util.Objects;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
-import de.michab.scream.pops.Primitives;
+import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 
@@ -40,16 +40,17 @@ public abstract class FirstClassObject
      * @return A thunk.
      * @throws RuntimeX In case the evaluation failed.
      */
-    public static Thunk evaluate(
-            FirstClassObject fco,
-            Environment env,
-            Cont<FirstClassObject> c )
+    public static Thunk ctEvalS(
+        EvalCtx e,
+        Cont<EvalCtx> c )
         throws RuntimeX
     {
-        if ( fco == Cons.NIL )
-            return c.accept( fco );
+        var fco = e.getValue();
 
-        return fco.evaluate( env, c );
+        if ( fco == Cons.NIL )
+            return c.accept( e );
+
+        return fco.ctEval( e , c );
     }
 
     /**
@@ -62,14 +63,16 @@ public abstract class FirstClassObject
      * @return The thunk.
      * @throws RuntimeX In case the evaluation failed.
      */
-    protected Thunk evaluate(
-        Environment e,
-        Cont<FirstClassObject> c )
+    protected Thunk ctEval(
+        EvalCtx e,
+        Cont<EvalCtx> result )
     {
+        e.setValue(this);
+
         return  () -> {
             if ( _compiled == null )
                 _compiled = _compile();
-            return _compiled.evaluate( e, c );
+            return _compiled.ctEval( e, result );
         };
     }
 
@@ -377,17 +380,24 @@ public abstract class FirstClassObject
         return _isConstant;
     }
 
-    protected Lambda _compile()
+    /**
+     * Compile this {@code FirstClassObject} into a {@code Compiled}
+     * representation.  The default implementation returns a compiled
+     * representation quoting this object.
+     *
+     * @return The compiled representation.
+     * @throws RuntimeX If compilation fails.
+     */
+    protected Compiled _compile()
         throws RuntimeX
     {
-        return new Lambda(
-                (e,c) -> Primitives._quote(
-                        this,
-                        c ),
+        return new Compiled(
+                (EvalCtx ctx, Cont<EvalCtx> c) -> c.accept(
+                        ctx.setValue( this ) ),
                 this.toString() );
     }
 
-    private Lambda _compiled;
+    private Compiled _compiled;
 
     private static int _s_id = 0;
 

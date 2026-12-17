@@ -315,6 +315,31 @@ public class R7rs_6_10_Control_features_Test extends ScreamBaseTest
     }
 
     /**
+     * mondo-bizarro.  The output is collected in a string port.
+     * @throws Exception
+     */
+    @Test
+    public void call_cc__r7rs_4() throws Exception
+    {
+        var result = scriptEngine().evalFco(
+            """
+            (define out (open-output-string))
+            (define (mondo-bizarro)
+                (let ((k (call-with-current-continuation (lambda (c) c))))
+                (display 1 out)
+                (call-with-current-continuation (lambda (c) (k c)))
+                (display 2 out)
+                (call-with-current-continuation (lambda (c) (k c)))
+                (display 3 out)
+                (call-with-current-continuation (lambda (c) (k c)))
+                (display 4 out)))
+            (mondo-bizarro)
+            (get-output-string out)
+            """ );
+        assertEqualq( str("1121314"), result );
+    }
+
+    /**
      * Leave a pending computation.
      */
     @Test

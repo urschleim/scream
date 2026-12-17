@@ -107,6 +107,70 @@ public class R7rs_6_11_Exceptions_Test extends ScreamBaseTest
     }
 
     /**
+     * Leaving the scope of a handler through a continuation removes the
+     * handler.
+     */
+    @Test
+    public void handlerIsRemovedWhenScopeIsLeft() throws Exception
+    {
+        expectError(
+"""
+            (call-with-current-continuation
+              (lambda (k)
+                (with-exception-handler
+                  (lambda (x) 0)
+                  (lambda () (k 1)))))
+            (raise 'oops)
+""",
+              Code.RAISE );
+    }
+
+    /**
+     * Reentering the scope of a handler through a continuation installs the
+     * handler again.
+     */
+    @Test
+    public void handlerIsRestoredWhenScopeIsReentered() throws Exception
+    {
+        expectFco(
+"""
+            (define k #f)
+            (define count 0)
+            (define result '())
+            (with-exception-handler
+              (lambda (e) 100)
+              (lambda ()
+                (let ((v (call/cc (lambda (c) (set! k c) 0))))
+                  (set! result (cons (+ v (raise-continuable 'oops)) result))
+                  v)))
+            (set! count (+ count 1))
+            (if (< count 2) (k 5))
+            result
+""",
+              "(105 100)" );
+    }
+
+    /**
+     * The handlers of a nested scope are removed when the scope is left
+     * normally, the outer handler stays active.
+     */
+    @Test
+    public void nestedHandlers() throws Exception
+    {
+        expectFco(
+"""
+            (with-exception-handler
+              (lambda (e) 1)
+              (lambda ()
+                (with-exception-handler
+                  (lambda (e) 2)
+                  (lambda () 0))
+                (raise-continuable 'oops)))
+""",
+              "1" );
+    }
+
+    /**
      * r7rs 6.11 p54
      */
     @Test

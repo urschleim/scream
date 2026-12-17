@@ -12,7 +12,6 @@ import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Continuation;
 import de.michab.scream.fcos.Environment;
-import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
@@ -35,8 +34,8 @@ public abstract class Exceptions_6_11
         return new Procedure( "with-exception-handler", closure )
         {
             @Override
-            public Thunk apply( Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                 throws RuntimeX
             {
                 checkArgumentCount( 2, args );
@@ -46,15 +45,18 @@ public abstract class Exceptions_6_11
                 Procedure thunk =
                         Scut.as( Procedure.class, args.listRef( 1 ) );
 
+                var evaluator = ScreamEvaluator.CONT.get();
+
+                // The handlers active outside of this call.  Restored
+                // explicitly, so that the result is independent of what
+                // happened to the handler stack in between, for instance
+                // through a continuation that left or reentered the scope.
+                var outer = evaluator.exceptionHandlers();
 
                 Cont<RuntimeX> _handler = rx -> {
-                    // Pop the exception handler so that errors in the
-                    // handler procedure propagate to the parent exception
-                    // handler. Note that this pop returns a reference to
-                    // ourself that is used in case of continuable
-                    // exceptions.
-                    final var previousHandler =
-                            ScreamEvaluator.CONT.get().popExceptionHandler();
+                    // Errors in the handler procedure propagate to the
+                    // parent exception handler.
+                    evaluator.exceptionHandlers( outer );
 
                     if ( rx.getCode() == Code.RAISE )
                     {
@@ -63,18 +65,19 @@ public abstract class Exceptions_6_11
                         final Continuation continuableContinuation =
                                 (Continuation)rx.getArgument( 0 );
 
-                        Cont<FirstClassObject> _exit = result -> {
+                        // Resuming the continuation also reinstalls the
+                        // handlers active at the raise, including this one.
+                        Cont<EvalCtx> _exit = result -> {
                             return () -> {
                                 if ( continuableContinuation == null )
                                     throw Raise.mNotContinuable();
-
-                                ScreamEvaluator.CONT.get().pushExceptionHandler( previousHandler );
 
                                 return continuableContinuation.accept( result );
                             };
                         };
 
                         return handler.apply(
+                                ctx,
                                 (Cons)rx.getArgument(1),
                                 _exit );
                     }
@@ -82,14 +85,15 @@ public abstract class Exceptions_6_11
                     return () -> { throw rx; };
                 };
 
-                ScreamEvaluator.CONT.get().pushExceptionHandler( _handler );
+                evaluator.pushExceptionHandler( _handler );
 
                 return thunk.apply(
+                        ctx,
                         Cons.NIL,
                         // This is the continuation taken if the
                         // thunk terminated without throwing.
                         result -> {
-                            ScreamEvaluator.CONT.get().popExceptionHandler();
+                            evaluator.exceptionHandlers( outer );
                             return c.accept( result );
                         });
             }
@@ -101,15 +105,14 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise", e )
         {
             @Override
-            public Thunk apply(
-                    Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 // Non-continuable.
-                return () ->  { throw Raise.mRaise( null, args ); };
+                return () ->  { throw Raise.mRaise( args ); };
             }
         };
     }
@@ -119,15 +122,14 @@ public abstract class Exceptions_6_11
         return new Procedure( "raise-continuable", e )
         {
             @Override
-            public Thunk apply(
-                    Cons args,
-                    Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args,
+                    Cont<EvalCtx> c )
                             throws RuntimeX
             {
                 checkArgumentCount( 1, args );
 
                 // Continuable.
-                return () ->  { throw Raise.mRaise( c, args ); };
+                return () ->  { throw Raise.mRaise( ctx, c, args ); };
             }
         };
     }
@@ -141,7 +143,7 @@ public abstract class Exceptions_6_11
         return new Procedure( "error", e )
         {
             @Override
-            protected Thunk _executeImpl( Environment e, Cons args, Cont<FirstClassObject> c )
+            protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
                     throws RuntimeX
             {
                 checkArgumentCount( 1, Integer.MAX_VALUE, args );
@@ -158,7 +160,7 @@ public abstract class Exceptions_6_11
                 if ( splitMessage.length == 1 )
                 {
                     RuntimeX result = new RuntimeX(
-                            e.getName(),
+                            closure().getName(),
                             message,
                             irritants );
 
