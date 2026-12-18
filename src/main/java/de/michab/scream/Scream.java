@@ -6,6 +6,7 @@
 package de.michab.scream;
 
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -14,10 +15,12 @@ import java.util.logging.Level;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineFactory;
 
+import org.smack.application.CliApplication;
 import org.smack.util.ServiceManager;
 import org.smack.util.resource.ResourceManager;
 import org.smack.util.resource.ResourceManager.Resource;
 
+import de.michab.scream.ui.ScreamUi;
 import de.michab.scream.util.LogUtil;
 
 /**
@@ -25,7 +28,7 @@ import de.michab.scream.util.LogUtil;
  *
  * @author Michael G. Binz
  */
-public class Scream implements ScriptEngineFactory
+public class Scream extends CliApplication implements ScriptEngineFactory
 {
     /**
      * Reads the resources.  Terminates the application if any problem occurs.
@@ -67,18 +70,34 @@ public class Scream implements ScriptEngineFactory
             .injectResources( Scream.class );
     }
 
+    @Command
+    public void ui()
+        throws Exception
+    {
+        ScreamUi.main(new String[0]);
+    }
+
+    @Command
+    protected void console() throws Exception {
+        Thread.currentThread().setName( "screamMain" );
+
+        var engine = new Scream().getScriptEngine();
+
+        // The possible scriptException is handled by the CliApplication.
+        engine.eval(
+            String.format("(scream:repl (current-input-port) (current-output-port) \"%s v%s\")",
+            getEngineName(),
+            getEngineVersion()) );
+    }
+
     /**
-     * Entry point. Rarely used.
+     * Entry point. Reads Scheme source from stdin, evaluates it and prints
+     * the result of the evaluation to stdout.  On an evaluation error the
+     * message is printed to stderr and the process exits with status 1.
      */
     public static void main( String[] argv ) throws Exception
     {
-        Thread.currentThread().setName( "screamMain" );
-
-        var interpreter = new Scream();
-
-        var engine = interpreter.getScriptEngine();
-
-        engine.eval( new InputStreamReader( System.in ) );
+        launch( Scream::new, argv );
     }
 
     @Override

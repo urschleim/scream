@@ -56,6 +56,8 @@
   "6-13-ports.s"
   "6-13-2-input.s"
   "6-13-3-output.s"
-  
+
   "6-12-environment.s"
+
+  "0-3-repl.s"
 )
