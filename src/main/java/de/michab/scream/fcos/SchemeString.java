@@ -170,27 +170,26 @@ public class SchemeString
     }
 
     /**
-     * Return a substring.  The passed start index has to be smaller than the
-     * passed end index.
+     * Return a substring.
      *
-     * @param start The start index of the substring in range 0..length-1
-     * @param end The end index of the substring in range 0..length-1
+     * @param start The inclusive start index of the substring in range
+     * 0..length.  Must not be greater than end.
+     * @param end The exclusive end index of the substring in range
+     * 0..length.
      * @return The requested substring.
      * @throws RuntimeX In case one of the indices were wrong.
      */
     public SchemeString substring( int start, int end )
             throws RuntimeX
     {
-        String crtValue = "" + _value;
+        var length = length();
 
-        try
-        {
-            return SchemeString.make( crtValue.substring( start, end ) );
-        }
-        catch ( StringIndexOutOfBoundsException e )
-        {
+        if ( start < 0 || start > length )
+            throw Raise.mIndexOutOfBounds( start );
+        if ( end < start || end > length )
             throw Raise.mIndexOutOfBounds( end );
-        }
+
+        return SchemeString.make( _value.substring( start, end ) );
     }
 
     /**
@@ -205,8 +204,9 @@ public class SchemeString
         if ( other == null )
             return this;
 
-        var combined = new StringBuilder( getValue() );
-        combined.append( other.getValue() );
+        var combined = new StringBuilder( length() + other.length() );
+        combined.append( _value );
+        combined.append( other._value );
         return new SchemeString( combined );
     }
 
@@ -249,7 +249,7 @@ public class SchemeString
     {
         FirstClassObject[] resultArray = new FirstClassObject[ length() ];
 
-        for ( int i = resultArray.length -1 ; i >= 0 ; i-- )
+        for ( int i = 0 ; i < resultArray.length ; i++ )
             resultArray[i] = SchemeCharacter.createObject( _value.charAt( i ) );
 
         return Cons.create( resultArray );
@@ -307,18 +307,9 @@ public class SchemeString
     @Override
     public boolean equals( Object obj )
     {
-        if ( obj == null )
-            return false;
-        if ( this == obj )
-            return true;
-        try {
-            return getValue().equals(
-                    getClass().cast( obj ).getValue() );
-        }
-        catch ( ClassCastException ignored )
-        {
-            return false;
-        }
+        return this == obj ||
+                (obj instanceof SchemeString other &&
+                        getValue().equals( other.getValue() ));
     }
 
     @Override
@@ -338,17 +329,8 @@ public class SchemeString
     @Override
     public boolean equal( FirstClassObject other )
     {
-        if ( other == Cons.NIL )
-            return false;
-
-        try
-        {
-            return getValue().equals( ((SchemeString)other).getValue() );
-        }
-        catch ( ClassCastException e )
-        {
-            return false;
-        }
+        return other instanceof SchemeString string &&
+                getValue().equals( string.getValue() );
     }
 
     @Override
@@ -374,7 +356,7 @@ public class SchemeString
     @Override
     public String toString()
     {
-        return "\"" + toStringLiteral() + "\"";
+        return forRead();
     }
 
     /**
