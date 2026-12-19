@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2024 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.frontend;
 
@@ -331,7 +331,7 @@ public class SchemeParser
             return parseList(labels);
 
         case String:
-            return SchemeString.makeEscaped( token.stringValue() );
+            return SchemeString.makeEscaped( token.stringValue() ).setConstant();
 
         case Quote:
             return new Cons( QUOTE_SYMBOL,
