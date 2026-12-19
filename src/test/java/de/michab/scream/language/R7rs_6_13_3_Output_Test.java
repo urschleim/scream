@@ -101,7 +101,7 @@ public class R7rs_6_13_3_Output_Test extends ScreamBaseTest
                         (display " " of)
                         (display 'duck of)
                         (close-output-port of))
-""" , f.getPath() ) ),
+""" , scPath( f ) ) ),
                 Cons.NIL );
 
         assertTrue( f.exists() );

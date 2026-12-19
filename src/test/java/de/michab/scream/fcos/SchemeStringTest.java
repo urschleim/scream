@@ -142,6 +142,100 @@ public class SchemeStringTest
     }
 
     @Test
+    public void scEscape_basic() throws Exception
+    {
+        assertEquals( "", SchemeString.scEscape( "" ) );
+        assertEquals( "plain", SchemeString.scEscape( "plain" ) );
+        assertEquals( "a\\\\b", SchemeString.scEscape( "a\\b" ) );
+        assertEquals( "a\\\"b", SchemeString.scEscape( "a\"b" ) );
+        assertEquals(
+                "\\a\\b\\t\\n\\r",
+                SchemeString.scEscape( "\u0007\b\t\n\r" ) );
+        assertEquals( "Düsenjäger λ", SchemeString.scEscape( "Düsenjäger λ" ) );
+    }
+
+    @Test
+    public void scUnescape_basic() throws Exception
+    {
+        assertEquals( "", SchemeString.scUnescape( "" ) );
+        assertEquals( "plain", SchemeString.scUnescape( "plain" ) );
+        assertEquals( "a\\b", SchemeString.scUnescape( "a\\\\b" ) );
+        assertEquals( "a\"b", SchemeString.scUnescape( "a\\\"b" ) );
+        assertEquals(
+                "\u0007\b\t\n\r",
+                SchemeString.scUnescape( "\\a\\b\\t\\n\\r" ) );
+        assertEquals( "Düsenjäger λ", SchemeString.scUnescape( "Düsenjäger λ" ) );
+    }
+
+    @Test
+    public void scUnescape_backslashFollowedByLetter() throws Exception
+    {
+        // An escaped backslash followed by 'n' is not a newline.
+        assertEquals( "a\\nb", SchemeString.scUnescape( "a\\\\nb" ) );
+    }
+
+    @Test
+    public void scUnescape_hex() throws Exception
+    {
+        assertEquals( "A", SchemeString.scUnescape( "\\x41;" ) );
+        assertEquals( "λ!", SchemeString.scUnescape( "\\x3bb;!" ) );
+        assertEquals( "\uD83D\uDE00", SchemeString.scUnescape( "\\x1F600;" ) );
+    }
+
+    @Test
+    public void scUnescape_lineContinuation() throws Exception
+    {
+        assertEquals( "ab", SchemeString.scUnescape( "a\\\nb" ) );
+        assertEquals( "ab", SchemeString.scUnescape( "a\\  \t\r\n \t b" ) );
+        assertEquals( "ab", SchemeString.scUnescape( "a\\\rb" ) );
+    }
+
+    @Test
+    public void scUnescape_verticalBar() throws Exception
+    {
+        assertEquals( "a|b", SchemeString.scUnescape( "a\\|b" ) );
+        assertEquals( "a|b", SchemeString.scUnescape( "a|b" ) );
+    }
+
+    @Test
+    public void scUnescape_invalid() throws Exception
+    {
+        for ( var s : new String[]{
+                "\\",
+                "\\q",
+                "\\x41",
+                "\\x;",
+                "\\xZZ;",
+                "\\x110000;",
+                "\\x-1;",
+                "\\xD800;",
+                "\\xDFFF;",
+                "a\\ b" } )
+        {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> SchemeString.scUnescape( s ),
+                    s );
+        }
+    }
+
+    @Test
+    public void scEscape_scUnescape_roundtrip() throws Exception
+    {
+        for ( var s : new String[]{
+                "",
+                "plain",
+                "\\",
+                "\\n",
+                "\\\"",
+                "a\\\\b\"c\nd\te\rf\u0007g\bh",
+                "λ \\x41; 丧" } )
+        {
+            assertEquals( s, SchemeString.scUnescape( SchemeString.scEscape( s ) ) );
+        }
+    }
+
+    @Test
     public void constructorFromString() throws Exception
     {
         var S = "313";

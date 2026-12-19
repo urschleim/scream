@@ -160,6 +160,22 @@ public class R7rs_6_7_Strings_Test extends ScreamBaseTest
                 Code.CANNOT_MODIFY_CONSTANT );
     }
 
+    @Test
+    public void string_literal_escapes() throws Exception
+    {
+        // a, backslash, b, tab, c, A.
+        expectFco(
+"""
+                (string-length "a\\\\b\\tc\\x41;")
+""",
+                "6" );
+        expectFco(
+"""
+                (string-ref "a\\\\b" 1)
+""",
+                "#\\\\" );
+    }
+
     // ----------
 
     @Test

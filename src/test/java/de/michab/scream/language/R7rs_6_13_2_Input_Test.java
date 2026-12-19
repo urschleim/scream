@@ -193,7 +193,7 @@ public class R7rs_6_13_2_Input_Test extends ScreamBaseTest
             (lambda (port)
               (read-u8 port)))
 
-""", f.getPath() ),
+""", scPath( f ) ),
         i1 );
     }
 
@@ -217,7 +217,7 @@ public class R7rs_6_13_2_Input_Test extends ScreamBaseTest
             (lambda (port)
               (peek-u8 port)))
 
-""", f.getPath() ),
+""", scPath( f ) ),
         i1 );
     }
 
@@ -241,7 +241,7 @@ public class R7rs_6_13_2_Input_Test extends ScreamBaseTest
             (lambda (port)
               (u8-ready? port)))
 
-""", f.getPath() ),
+""", scPath( f ) ),
         bTrue );
     }
 

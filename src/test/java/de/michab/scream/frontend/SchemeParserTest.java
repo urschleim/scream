@@ -18,6 +18,7 @@ import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Port;
+import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Vector;
 
 public class SchemeParserTest extends ScreamBaseTest
@@ -117,6 +118,18 @@ public class SchemeParserTest extends ScreamBaseTest
         assertEquals( x2, y.toString() );
         var z = sp.getExpression();
         assertEquals( Port.EOF, z );
+    }
+
+    @Test
+    public void stringLineContinuation() throws Exception
+    {
+        var o = new SchemeParser(
+"""
+            "Don\\
+            ald"
+""" ).getExpression();
+
+        assertEquals( "Donald", ((SchemeString)o).getValue() );
     }
 
     @Test

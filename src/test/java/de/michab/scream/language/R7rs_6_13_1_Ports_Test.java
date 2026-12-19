@@ -49,7 +49,7 @@ public class R7rs_6_13_1_Ports_Test extends ScreamBaseTest
           (lambda (port)
             (read-line port)))
 
-""", file.getPath(), uuid ),
+""", scPath( file ), uuid ),
                 str( uuid ) );
     }
     @Test
@@ -119,7 +119,7 @@ public class R7rs_6_13_1_Ports_Test extends ScreamBaseTest
           (lambda (port)
             (read-line port)))
 
-""", file.getPath(), uuid ),
+""", scPath( file ), uuid ),
                 str( uuid ) );
     }
     @Test
@@ -187,7 +187,7 @@ public class R7rs_6_13_1_Ports_Test extends ScreamBaseTest
           (lambda (port)
             (display "%s" port)))
 
-""", file.getPath(), uuid ),
+""", scPath( file ), uuid ),
                 Cons.NIL );
 
         try ( var in = new BufferedReader( new FileReader( file ) ) )
@@ -257,7 +257,7 @@ public class R7rs_6_13_1_Ports_Test extends ScreamBaseTest
 """
         (define bp (open-binary-input-file "%s"))
         (binary-port? bp)
-""", f.getPath() ),
+""", scPath( f ) ),
         bTrue );
 
         return null;

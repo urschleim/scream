@@ -76,36 +76,20 @@ public class SchemeString
     }
 
     /**
-     * Create a {@code SchemeString} from a Java string object.
-     * the input can contain literal character
-     * representations like '\n' and '\"'.  These will be replaced by the
-     * respective character.
+     * Create a {@code SchemeString} from the content of a Scheme string
+     * literal, without the surrounding double quotes.  Escape sequences are
+     * replaced by the characters they represent, see
+     * {@link #scUnescape(String)}.  The {@code toString()} method can be used
+     * to get again the same literal, including the double quotes.
      *
      * @param s The value for the string.  This can contain escaped characters.
      * @return A newly allocated non-constant string.
+     * @throws IllegalArgumentException If the passed string contains an
+     * invalid escape sequence.
      */
     public static SchemeString makeEscaped( String s )
     {
-        return new SchemeString( s );
-    }
-
-    /**
-     * Create a SchemeString from a java string object.  Note that the input is
-     * expected to contain literal character representations like '\n' and '\"'.
-     * These will be replaced by the respective character.  The
-     * {@code toString()} method can be used to get again the same string
-     * representation as passed into this constructor (but not the <i>same</i>
-     * string object with regards to object identity.)
-     *
-     * @param s A prototype string for the new object.
-     */
-    private SchemeString( String s )
-    {
-        // TODO(MB) We are not symmetric currently with the toString method.
-        // We should accept here a valid Scheme string literal like
-        // '"Düsenjäger\n"' including double quotes.
-        _value = new StringBuilder(
-                s.replace( "\\n", "\n" ).replace( "\\\"", "\"" ) );
+        return new SchemeString( new StringBuilder( scUnescape( s ) ) );
     }
 
     /**
@@ -342,7 +326,7 @@ public class SchemeString
     @Override
     public String forRead()
     {
-        return "\"" + toStringLiteral() + "\"";
+        return "\"" + scEscape( getValue() ) + "\"";
     }
 
     @Override
@@ -366,17 +350,174 @@ public class SchemeString
     }
 
     /**
-     * Creates a literal representation of the string.  That means double quotes
-     * and carriage returns are represented as '\"' and '\n' in the resulting
-     * string.
+     * Escapes a plain string according to the Scheme string literal rules,
+     * so that the result can be placed between double quotes.  Backslash and
+     * double quote are escaped, as are the mnemonic control characters
+     * {@code \a \b \t \n \r}.
      *
-     * @return A literal notation of the string.
+     * @param string The plain string.
+     * @return The escaped string, without surrounding double quotes.
+     * @see #scUnescape(String)
      */
-    private String toStringLiteral()
+    public static String scEscape( String string )
     {
-        return _value.toString()
-                .replace( "\n", "\\n" )
-                .replace( "\"", "\\\"" );
+        var result = new StringBuilder( string.length() );
+
+        for ( int i = 0 ; i < string.length() ; i++ )
+        {
+            var c = string.charAt( i );
+
+            switch ( c )
+            {
+            case '\\' -> result.append( "\\\\" );
+            case '"' -> result.append( "\\\"" );
+            case 0x07 -> result.append( "\\a" );
+            case '\b' -> result.append( "\\b" );
+            case '\t' -> result.append( "\\t" );
+            case '\n' -> result.append( "\\n" );
+            case '\r' -> result.append( "\\r" );
+            default -> result.append( c );
+            }
+        }
+
+        return result.toString();
+    }
+
+    /**
+     * Converts a Scheme escaped string, as found between the double quotes of
+     * a string literal, into the corresponding plain string.  Supported are
+     * the escapes {@code \a \b \t \n \r \" \\ \|}, the hex escape
+     * {@code \x<hex>;} for Unicode scalar values (surrogates are rejected) and the line continuation, i.e. a backslash followed by
+     * optional intraline whitespace, a line ending and optional intraline
+     * whitespace, which is removed.
+     *
+     * @param string The escaped string, without surrounding double quotes.
+     * @return The plain string.
+     * @throws IllegalArgumentException If the passed string contains an
+     * invalid escape sequence.
+     * @see #scEscape(String)
+     */
+    public static String scUnescape( String string )
+    {
+        var length = string.length();
+        var result = new StringBuilder( length );
+
+        for ( int i = 0 ; i < length ; )
+        {
+            var c = string.charAt( i++ );
+
+            if ( c != '\\' )
+            {
+                result.append( c );
+                continue;
+            }
+
+            if ( i >= length )
+                throw new IllegalArgumentException(
+                        "Dangling backslash." );
+
+            c = string.charAt( i++ );
+
+            switch ( c )
+            {
+            case 'a' -> result.append( (char)0x07 );
+            case 'b' -> result.append( '\b' );
+            case 't' -> result.append( '\t' );
+            case 'n' -> result.append( '\n' );
+            case 'r' -> result.append( '\r' );
+            case '"' -> result.append( '"' );
+            case '\\' -> result.append( '\\' );
+            case '|' -> result.append( '|' );
+            case 'x' ->
+            {
+                var end = string.indexOf( ';', i );
+                if ( end < 0 )
+                    throw new IllegalArgumentException(
+                            "Unterminated hex escape." );
+                result.appendCodePoint( parseHexEscape( string.substring( i, end ) ) );
+                i = end + 1;
+            }
+            case ' ', '\t', '\n', '\r' ->
+                i = skipLineContinuation( string, i - 1 );
+            default -> throw new IllegalArgumentException(
+                    "Invalid escape: \\" + c );
+            }
+        }
+
+        return result.toString();
+    }
+
+    private static int parseHexEscape( String hex )
+    {
+        if ( hex.isEmpty() )
+            throw new IllegalArgumentException( "Empty hex escape." );
+
+        for ( int i = 0 ; i < hex.length() ; i++ )
+        {
+            var c = hex.charAt( i );
+            if ( ! (('0' <= c && c <= '9') ||
+                    ('a' <= c && c <= 'f') ||
+                    ('A' <= c && c <= 'F')) )
+                throw new IllegalArgumentException(
+                        "Invalid hex escape: " + hex );
+        }
+
+        try
+        {
+            var result = Integer.parseInt( hex, 16 );
+            if ( ! Character.isValidCodePoint( result ) ||
+                    (0xD800 <= result && result <= 0xDFFF) )
+                throw new IllegalArgumentException(
+                        "Invalid hex escape: " + hex );
+            return result;
+        }
+        catch ( NumberFormatException e )
+        {
+            throw new IllegalArgumentException(
+                    "Invalid hex escape: " + hex );
+        }
+    }
+
+    /**
+     * Skips a line continuation.
+     *
+     * @param string The string.
+     * @param start The index of the first character after the backslash.
+     * @return The index of the first character after the continuation.
+     */
+    private static int skipLineContinuation( String string, int start )
+    {
+        var length = string.length();
+        var i = start;
+
+        while ( i < length && isIntralineWhitespace( string.charAt( i ) ) )
+            i++;
+
+        if ( i < length && string.charAt( i ) == '\r' )
+        {
+            i++;
+            if ( i < length && string.charAt( i ) == '\n' )
+                i++;
+        }
+        else if ( i < length && string.charAt( i ) == '\n' )
+        {
+            i++;
+        }
+        else
+        {
+            throw new IllegalArgumentException(
+                    "Invalid line continuation." );
+        }
+
+        while ( i < length && isIntralineWhitespace( string.charAt( i ) ) )
+            i++;
+
+        return i;
+    }
+
+    private static boolean isIntralineWhitespace( char c )
+    {
+        return c == ' ' || c == '\t';
     }
 
     /**

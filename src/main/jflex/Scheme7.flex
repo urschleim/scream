@@ -159,10 +159,21 @@ special_subsequent =
   "@"
 
 inline_hex_escape =
-  "\x" {hex_scalar_value} \;
+  "\\" "x" {unicode_scalar_value} ";"
 
 hex_scalar_value =
   {hex_digit}+
+
+// A hex number in the range of the unicode scalar values, i.e. 0 to 10FFFF
+// without the surrogates D800 to DFFF.  Leading zeros are allowed.
+unicode_scalar_value =
+  "0"* (
+    [0-9a-cA-CeEfF] [0-9a-fA-F]{0,3} |
+    [dD] [0-9a-fA-F]{0,2} |
+    [dD] [0-7] [0-9a-fA-F]{2} |
+    [1-9a-fA-F] [0-9a-fA-F]{4} |
+    "10" [0-9a-fA-F]{4}
+  )
 
 mnemonic_escape = \\a |
   \\b |
@@ -221,12 +232,16 @@ STRING =
   {dquote} ({stringelement})* {dquote}
 
 stringelement =
-  [^\n\"] |
+  [^\"\\] |
   {mnemonic_escape} |
   "\\\"" |
   "\\\\" |
-  "\\" {intraline_whitespace}* {line_ending} {intraline_whitespace}* |
+  "\\|" |
+  "\\" {intraline_whitespace}* {string_line_ending} {intraline_whitespace}* |
   {inline_hex_escape}
+
+// r7rs line endings as allowed in a string line continuation.
+string_line_ending = \r\n | \r | \n
 
 //
 // Bytevector.
@@ -560,9 +575,19 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
    * Error rules
    */
 
-  // Catch unbalanced double quotes
-  \"({stringelement})*{line_ending} {
+  // Catch unterminated strings.  This must precede the invalid escape rule
+  // since JFlex resolves matches of equal length by rule order.
+  \"({stringelement})*"\\"? {
     throw Raise.mScanUnbalancedQuote( sourcePosition() );
+  }
+
+  // Catch invalid escape sequences in strings, i.e. a backslash that does not
+  // start a valid escape.
+  \"({stringelement})*"\\"[^] {
+    var text = yytext();
+    throw Raise.mScanUnexpectedChar(
+        sourcePosition(),
+        text.substring( text.length() - 2 ) );
   }
 
   // Catch unmatched characters.

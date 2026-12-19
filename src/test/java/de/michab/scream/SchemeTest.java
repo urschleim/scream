@@ -45,7 +45,7 @@ public class SchemeTest extends ScreamBaseTest
 
         ScreamEvaluator se = scriptEngine();
 
-        se.evalFco( String.format( "(include \"%s\")", tf.toString() ) );
+        se.evalFco( String.format( "(include \"%s\")", scPath( tf ) ) );
 
         var one = se.evalFco( "one" );
         var two = se.evalFco( "two" );
