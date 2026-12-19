@@ -41,6 +41,13 @@ public class R7rs_6_13_3_Output_Test extends ScreamBaseTest
     }
 
     @Test
+    public void write_emptyList() throws Exception
+    {
+        assertEquals( "()", output( "(write '())" ) );
+        assertEquals( "()", output( "(display '())" ) );
+    }
+
+    @Test
     public void write_list() throws Exception
     {
         assertEquals(

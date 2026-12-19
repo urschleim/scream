@@ -204,7 +204,7 @@ public abstract class FirstClassObject
     public static String forWrite( FirstClassObject fco )
     {
         if ( fco == Cons.NIL )
-            return "'()";
+            return "()";
 
         return fco.forWrite();
     }

@@ -63,6 +63,30 @@ public class SchemeCharacterTest
     }
 
     @Test
+    public void namedCharacters() throws Exception
+    {
+        for ( var e : new Object[][]{
+                { (char)0x07, "#\\alarm" },
+                { (char)0x08, "#\\backspace" },
+                { (char)0x7f, "#\\delete" },
+                { (char)0x1b, "#\\escape" },
+                { '\n', "#\\newline" },
+                { (char)0x00, "#\\null" },
+                { '\r', "#\\return" },
+                { ' ', "#\\space" },
+                { '\t', "#\\tab" } } )
+        {
+            var c = SchemeCharacter.createObject( (char)e[0] );
+
+            assertEquals( e[1], c.forWrite(), e[1].toString() );
+            assertEquals(
+                    c,
+                    ScreamBaseTest.parse( (String)e[1] ),
+                    e[1].toString() );
+        }
+    }
+
+    @Test
     public void ascii() throws Exception
     {
         SchemeCharacter c = SchemeCharacter.createObject( '8' );

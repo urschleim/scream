@@ -254,7 +254,7 @@ START_BYTEVECTOR =
 // Numbers.
 //
 
-exponent_marker = "e"
+exponent_marker = [eE]
 sign = "+" | "-"
 exactness = "#i" | "#e"
 radix_2 = "#b"
@@ -371,7 +371,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
     {
       var value = Integer.parseInt( matched, 16 );
 
-      if ( value > 0 && value < 0xffff )
+      if ( value >= 0 && value <= 0xffff )
         return new Token( (char)value, sourcePosition() );
     }
     catch ( Exception e )
