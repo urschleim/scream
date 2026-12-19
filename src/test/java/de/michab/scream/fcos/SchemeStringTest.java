@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -124,6 +125,20 @@ public class SchemeStringTest
                     F,
                     js.charAt( i ) );
         }
+    }
+
+    @Test
+    public void constructorLengthFiller_negativeLength() throws Exception
+    {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new SchemeString( -1, 'x' ) );
+    }
+
+    @Test
+    public void constructorLengthFiller_zeroLength() throws Exception
+    {
+        assertEquals( 0, new SchemeString( 0, 'x' ).length() );
     }
 
     @Test

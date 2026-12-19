@@ -61,6 +61,18 @@ public class R7rs_6_7_Strings_Test extends ScreamBaseTest
     }
 
     @Test
+    public void make_string_empty() throws Exception
+    {
+        expectFco( "(make-string 0)", "\"\"" );
+    }
+
+    @Test
+    public void make_string_negative() throws Exception
+    {
+        expectError( "(make-string -1)", Code.TYPE_ERROR );
+    }
+
+    @Test
     public void make_string_2() throws Exception
     {
         expectFco(

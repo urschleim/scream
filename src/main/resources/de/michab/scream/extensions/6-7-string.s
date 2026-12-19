@@ -34,7 +34,7 @@
       (make-string k #\space))
 
     ((k char)
-      (scream:assert:integer 'make-string k 1)
+      (scream:assert:positive-integer 'make-string k 1)
       (scream:assert:char 'make-string char 2)
       (make-object ("de.michab.scream.fcos.SchemeString:int,char" k char))
     )
