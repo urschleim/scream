@@ -95,9 +95,8 @@ public class SchemeString
         // TODO(MB) We are not symmetric currently with the toString method.
         // We should accept here a valid Scheme string literal like
         // '"Düsenjäger\n"' including double quotes.
-        _value = new StringBuilder( s );
-        replaceAll( _value, "\\n", "\n" );
-        replaceAll( _value, "\\\"", "\"" );
+        _value = new StringBuilder(
+                s.replace( "\\n", "\n" ).replace( "\\\"", "\"" ) );
         if ( constant )
             setConstant();
     }
@@ -380,46 +379,9 @@ public class SchemeString
      */
     private String toStringLiteral()
     {
-        StringBuilder result = new StringBuilder( _value.toString() );
-        replaceAll( result, "\n", "\\n" );
-        replaceAll( result, "\"", "\\\"" );
-
-        return result.toString();
-    }
-
-    /**
-     * Searches through a passed string and replaces all occurrences of a given
-     * string by another string.  Note that beginning with JDK1.4 there's a
-     * method {@code replaceAll()} that provides the functionality that we
-     * implemented here.  As soon as we move to that JDK version this method
-     * should be used.
-     *
-     * @param buffer The subject of the replacement operation.  Note that this
-     *               parameter is modified by this method.
-     * @param toReplace The string that is replaced in the passed buffer.
-     * @param replacement The replacement used.
-     * @return Number of replacements done.
-     */
-    private int replaceAll( StringBuilder buffer,
-            String toReplace,
-            String replacement )
-    {
-        String subject = buffer.toString();
-
-        int count = 0;
-        int lenToReplace = toReplace.length();
-        int i = subject.length();
-
-        while ( 0 <= (i = subject.lastIndexOf( toReplace, i ) ) )
-        {
-            buffer.replace( i, i + lenToReplace, replacement );
-            // Note that we're cool here.  Even if 'i' is 0 and we decrement it
-            // to -1 the String.lastIndexOf call above allows that explicitly.
-            i--;
-            count++;
-        }
-
-        return count;
+        return _value.toString()
+                .replace( "\n", "\\n" )
+                .replace( "\"", "\\\"" );
     }
 
     /**
