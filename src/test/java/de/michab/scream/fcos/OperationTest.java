@@ -15,7 +15,7 @@ import de.michab.scream.RuntimeX;
 import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.util.Continuation;
+import de.michab.scream.util.Trampoline;
 
 public class OperationTest extends ScreamBaseTest
 {
@@ -34,7 +34,7 @@ public class OperationTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
         var argList = parse( args, Cons.class );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
+        EvalCtx result = new Trampoline<EvalCtx>().toStack(
                 cont -> op._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.

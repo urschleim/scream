@@ -49,7 +49,7 @@ import de.michab.scream.fcos.Procedure;
  *
  * @author micbinz
  */
-public class Continuation<T>
+public class Trampoline<T>
 {
     private long _thunkCount;
 

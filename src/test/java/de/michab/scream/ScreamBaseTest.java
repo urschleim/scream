@@ -26,7 +26,7 @@ import de.michab.scream.fcos.Real;
 import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.frontend.SchemeParser;
-import de.michab.scream.util.Continuation;
+import de.michab.scream.util.Trampoline;
 import de.michab.scream.util.Scut;
 
 /**
@@ -335,8 +335,8 @@ public class ScreamBaseTest
         }
     }
 
-    protected Continuation<FirstClassObject> cont()
+    protected Trampoline<FirstClassObject> cont()
     {
-        return new Continuation<FirstClassObject>();
+        return new Trampoline<FirstClassObject>();
     }
 }

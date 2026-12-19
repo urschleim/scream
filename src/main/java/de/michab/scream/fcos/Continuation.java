@@ -9,9 +9,9 @@ import de.michab.scream.RuntimeX;
 import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
-import de.michab.scream.util.Continuation.Winds;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
+import de.michab.scream.util.Trampoline.Winds;
 import de.michab.scream.util.Scut;
 
 /**
@@ -29,7 +29,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
     /**
      * The exception handlers that were active at the point of capture.
      */
-    private final de.michab.scream.util.Continuation.Handlers _handlers;
+    private final de.michab.scream.util.Trampoline.Handlers _handlers;
 
     /**
      * The active dynamic-wind calls at the point of capture.
@@ -74,7 +74,7 @@ public class Continuation extends Procedure implements Cont<EvalCtx>
      * @return A thunk.
      */
     private Thunk transfer(
-            de.michab.scream.util.Continuation<?> evaluator,
+            de.michab.scream.util.Trampoline<?> evaluator,
             Winds from,
             Winds to,
             Thunk then )

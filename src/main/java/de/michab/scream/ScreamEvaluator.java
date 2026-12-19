@@ -59,10 +59,10 @@ import de.michab.scream.pops.SyntaxOr;
 import de.michab.scream.pops.SyntaxQuote;
 import de.michab.scream.pops.SyntaxSyntax;
 import de.michab.scream.pops.SyntaxTime;
-import de.michab.scream.util.Continuation;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
-import de.michab.scream.util.Continuation.ToStackOp;
+import de.michab.scream.util.Trampoline;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
+import de.michab.scream.util.Trampoline.ToStackOp;
 import de.michab.scream.util.LoadContext;
 import de.michab.scream.util.Scut;
 
@@ -79,8 +79,8 @@ public final class ScreamEvaluator implements ScriptEngine
     /**
      * The continuation processor.
      */
-    private final Continuation<EvalCtx> _continuation =
-            new Continuation<>();
+    private final Trampoline<EvalCtx> _continuation =
+            new Trampoline<>();
 
     /**
      * The relative path to our extensions package.
@@ -286,7 +286,7 @@ public final class ScreamEvaluator implements ScriptEngine
      * The continuation of the evaluation currently running on this thread,
      * for use by the interpreter's primitives.
      */
-    public static final ThreadLocal<Continuation<EvalCtx>> CONT =
+    public static final ThreadLocal<Trampoline<EvalCtx>> CONT =
             new ThreadLocal<>();
 
     private EvalCtx evalImpl(
@@ -305,7 +305,7 @@ public final class ScreamEvaluator implements ScriptEngine
      * non-scheme exceptions into an internal error.
      */
     private static <T> T toStack(
-            Continuation<T> continuation,
+            Trampoline<T> continuation,
             ToStackOp<T> op )
                     throws RuntimeX
     {

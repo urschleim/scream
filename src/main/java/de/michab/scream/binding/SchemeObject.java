@@ -24,8 +24,8 @@ import de.michab.scream.fcos.Syntax;
 import de.michab.scream.fcos.Vector;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
 import de.michab.scream.util.Scut;
 
 /**
