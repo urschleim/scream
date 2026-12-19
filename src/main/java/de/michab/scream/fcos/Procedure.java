@@ -8,6 +8,7 @@ package de.michab.scream.fcos;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
+import de.michab.scream.pops.Return;
 import de.michab.scream.util.Continuation.Cont;
 import de.michab.scream.util.Continuation.Thunk;
 import de.michab.scream.util.Scut;
@@ -122,10 +123,13 @@ public class Procedure
         if ( _javaDefined )
             return _executeImpl( ctx, args, c );
 
-        return _executeImpl(
+        // If the caller's continuation already is a Return the call is a
+        // tail call and the continuation is reused instead of nested.  This
+        // keeps iteration in constant space as required by r7rs 3.5.
+        return _executeBody(
                 new EvalCtx( _closure ),
                 args,
-                result -> c.accept( ctx.setValue( result.getValue() ) ) );
+                Return.of( ctx, c ) );
     }
 
     /**

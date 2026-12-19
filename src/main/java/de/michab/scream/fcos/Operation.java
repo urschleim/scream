@@ -372,13 +372,37 @@ public abstract class Operation
     protected Thunk _executeImpl( EvalCtx ctx, Cons args, Cont<EvalCtx> c )
             throws RuntimeX
     {
+        return _executeBody(
+                ctx,
+                args,
+                Primitives.resetEnvironment( ctx.getEnvironment(), c ) );
+    }
+
+    /**
+     * Binds the arguments in a new environment extending the environment of
+     * the passed context and evaluates the body.  The environment of the
+     * context is not restored; the passed continuation receives the context
+     * as left by the body.  Since the continuation is passed on unchanged a
+     * call in tail position of the body does not extend the continuation
+     * chain.
+     *
+     * @param ctx The context.  Its environment is replaced.
+     * @param args The arguments.
+     * @param c The continuation receiving the context holding the result.
+     * @return A thunk.
+     * @throws RuntimeX
+     */
+    protected final Thunk _executeBody(
+            EvalCtx ctx,
+            Cons args,
+            Cont<EvalCtx> c )
+                    throws RuntimeX
+    {
         checkArgumentCount( args );
 
         // TODO ENV_EXTEND
-        var originalEnv =
-            ctx.getEnvironment() ;
         ctx.setEnvironment(
-            originalEnv.extend( getName() ) );
+                ctx.getEnvironment().extend( getName() ) );
 
         if ( isVariadic() )
             ctx.getEnvironment().define( _rest, Cons.NIL );
@@ -387,8 +411,7 @@ public abstract class Operation
                 ctx,
                 _formalArguments,
                 args,
-                env -> Primitives._begin( env, _body, Primitives.resetEnvironment(
-                    originalEnv, c ) ) );
+                env -> Primitives._begin( env, _body, c ) );
     }
 
     /**
