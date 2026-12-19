@@ -39,11 +39,17 @@ public class SchemeString
      * Create a new string in a specified length, initialized with the passed
      * character.
      *
-     * @param length The length of the new string.
+     * @param length The length of the new string.  Must be greater than or
+     * equal to zero.
      * @param filler A character used to fill the new string.
+     *
+     * @throws IllegalArgumentException if {@code length} is negative.
      */
     public SchemeString( int length, char filler )
     {
+        if ( length < 0 )
+            throw new IllegalArgumentException( "length must be non-negative" );
+
         _value = new StringBuilder( length );
         // Note: After creating this StringBuffer with a length, only the capacity
         // is set to length.  Before one can access indices between 0 and length-1
