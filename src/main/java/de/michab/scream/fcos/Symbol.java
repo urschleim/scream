@@ -118,7 +118,7 @@ extends FirstClassObject
             "[+\\-](i|inf\\.0|nan\\.0)",
             Pattern.CASE_INSENSITIVE );
 
-    private String _forRead;
+    private String _forWrite;
 
     /**
      * Returns the machine-readable representation.  This is the name if the
@@ -126,9 +126,9 @@ extends FirstClassObject
      * lines, with the characters that need it escaped.
      */
     @Override
-    public String forRead()
+    public String forWrite()
     {
-        var result = _forRead;
+        var result = _forWrite;
 
         if ( result == null )
         {
@@ -137,7 +137,7 @@ extends FirstClassObject
                     ! NUMBER_LIKE.matcher( _name ).matches() ?
                             _name :
                             "|" + escapeForVerticalLines( _name ) + "|";
-            _forRead = result;
+            _forWrite = result;
         }
 
         return result;

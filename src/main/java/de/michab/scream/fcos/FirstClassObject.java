@@ -189,14 +189,15 @@ public abstract class FirstClassObject
     }
 
     /**
-     * Create a machine-readable string.  Best example is the Scheme character
+     * Create a machine-readable string, i.e. the representation used by the
+     * Scheme operation {@code write}.  Best example is the Scheme character
      * type: For this the escaped notation is returned.
      * This default implementation maps to {@link #toString()}.
      *
      * @return The string representation of the object.
      * @see java.lang.Object#toString
      */
-    protected String forRead()
+    protected String forWrite()
     {
         return toString();
     }
@@ -205,7 +206,7 @@ public abstract class FirstClassObject
         if ( fco == Cons.NIL )
             return "'()";
 
-        return fco.forRead();
+        return fco.forWrite();
     }
 
     /**
@@ -221,7 +222,7 @@ public abstract class FirstClassObject
 
     /**
      * Create a string from this object.  This is used in debugging
-     * and represents by default the base for the {@link #forRead()}
+     * and represents by default the base for the {@link #forWrite()}
      * and {@link #forDisplay()} operations.
      *
      * @param object The object to be transformed.

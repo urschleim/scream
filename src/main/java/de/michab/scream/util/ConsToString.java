@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.StringJoiner;
+import java.util.function.Function;
 
 import org.smack.util.JavaUtil;
 import org.smack.util.LongHolder;
@@ -20,10 +21,17 @@ import de.michab.scream.fcos.FirstClassObject;
 
 /**
  * Supports the transformation of an arbitrary cyclic Cons structure
- * into a machine-readable string.
+ * into a machine-readable string.  The representation of the list
+ * elements is defined by a renderer, so that the same infrastructure
+ * can be used for {@code write}, {@code display} and for debugging.
  */
 public class ConsToString
 {
+    /**
+     * Creates the representation of the non-list elements.
+     */
+    private final Function<FirstClassObject,String> _renderer;
+
     /**
      * A counter for generating ids.
      */
@@ -56,8 +64,31 @@ public class ConsToString
      */
     private HashSet<LongHolder> _referred;
 
+    /**
+     * Creates the string representation using the elements'
+     * {@link FirstClassObject#toString()} representation.
+     *
+     * @param cons The list to transform.
+     */
     public ConsToString( Cons cons )
     {
+        this( cons, e -> FirstClassObject.toString( e ) );
+    }
+
+    /**
+     * Creates the string representation.
+     *
+     * @param cons The list to transform.
+     * @param renderer Creates the representation of the elements that are not
+     * lists.  The empty list is handled by this class and never passed to the
+     * renderer.
+     */
+    public ConsToString(
+            Cons cons,
+            Function<FirstClassObject,String> renderer )
+    {
+        _renderer = renderer;
+
         if ( Cons.NIL == cons )
         {
             _string = "()";
@@ -252,6 +283,9 @@ public class ConsToString
     private String write(
             FirstClassObject fco )
     {
-        return FirstClassObject.toString( fco );
+        if ( fco == Cons.NIL )
+            return "()";
+
+        return _renderer.apply( fco );
     }
 }

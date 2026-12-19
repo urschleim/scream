@@ -123,7 +123,7 @@ public class SchemeCharacter
     }
 
     @Override
-    public String forRead()
+    public String forWrite()
     {
         if ( '\n' == _character )
             return "#\\newline";
