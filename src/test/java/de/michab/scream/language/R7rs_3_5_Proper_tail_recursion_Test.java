@@ -19,8 +19,8 @@ import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Procedure;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
 import de.michab.scream.util.Scut;
 
 /**

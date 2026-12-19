@@ -2,7 +2,7 @@
 
 ## Problem (solved)
 
-The evaluator is CPS on a trampoline (`util/Continuation.java`), so the Java
+The evaluator is CPS on a trampoline (`util/Trampoline.java`), so the Java
 stack never grows. But the *continuation chain* grew on the heap for every
 procedure call, also for calls in tail position: O(n) space for
 `(define (iter n acc) (if (<= n 1) acc (iter (- n 1) (* n acc))))`.

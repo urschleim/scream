@@ -20,7 +20,7 @@ import de.michab.scream.fcos.Symbol;
 import de.michab.scream.frontend.Token;
 import de.michab.scream.frontend.Token.Tk;
 import de.michab.scream.pops.EvalCtx;
-import de.michab.scream.util.Continuation.Cont;
+import de.michab.scream.util.Trampoline.Cont;
 import de.michab.scream.util.SourcePosition;
 
 /**

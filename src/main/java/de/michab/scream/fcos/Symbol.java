@@ -9,7 +9,7 @@ import org.smack.util.collections.WeakMapWithProducer;
 
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.pops.Primitives;
-import de.michab.scream.util.Continuation.Cont;
+import de.michab.scream.util.Trampoline.Cont;
 
 /**
  * Represents the Scheme symbol type.

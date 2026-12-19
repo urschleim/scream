@@ -6,8 +6,8 @@
 package de.michab.scream.pops;
 
 import de.michab.scream.RuntimeX;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
 
 /**
  * A continuation that passes the value of the context it receives on to a

@@ -16,8 +16,8 @@ import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.fcos.FirstClassObject;
 import de.michab.scream.fcos.Int;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
 
 public class ContinuationTest extends ScreamBaseTest
 {
@@ -41,8 +41,8 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void basic() throws Exception
     {
-        Continuation<Integer> continuation =
-                new Continuation<>();
+        Trampoline<Integer> continuation =
+                new Trampoline<>();
 
         continuation.thunkCount(0);
 
@@ -56,8 +56,8 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void basic2() throws Exception
     {
-        Continuation<Integer> continuation =
-                new Continuation<>();
+        Trampoline<Integer> continuation =
+                new Trampoline<>();
 
         continuation.thunkCount(0);
 
@@ -71,8 +71,8 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void testSuccess() throws Exception
     {
-        Continuation<Integer> continuation =
-                new Continuation<>();
+        Trampoline<Integer> continuation =
+                new Trampoline<>();
 
         int result = continuation.toStack(
                 cont-> add(3,4,cont) );
@@ -83,8 +83,8 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void testException()
     {
-        Continuation<Integer> continuation =
-                new Continuation<>();
+        Trampoline<Integer> continuation =
+                new Trampoline<>();
 
         assertThrows(
                 ArithmeticException.class,
@@ -100,7 +100,7 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void testFcoFunc() throws Exception
     {
-        Continuation<FirstClassObject> cont = new Continuation<>();
+        Trampoline<FirstClassObject> cont = new Trampoline<>();
 
         var fco = cont.toStack( continuation -> addFco( i1, i2, continuation ) );
 
@@ -116,9 +116,9 @@ public class ContinuationTest extends ScreamBaseTest
     @Test
     public void testFcoException() throws Exception
     {
-        Continuation<FirstClassObject> cont = new Continuation<>();
+        Trampoline<FirstClassObject> cont = new Trampoline<>();
 
-        Continuation.ToStackOp<FirstClassObject> tsfco = c -> throwRtx( i1, i2, c );
+        Trampoline.ToStackOp<FirstClassObject> tsfco = c -> throwRtx( i1, i2, c );
 
         var rx = assertThrows(
                 RuntimeX.class,

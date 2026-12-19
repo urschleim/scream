@@ -19,7 +19,7 @@ import de.michab.scream.ScreamEvaluator;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Environment;
 import de.michab.scream.fcos.Operation;
-import de.michab.scream.util.Continuation;
+import de.michab.scream.util.Trampoline;
 
 public class SyntaxSetTest extends ScreamBaseTest
 {
@@ -74,7 +74,7 @@ public class SyntaxSetTest extends ScreamBaseTest
         var ctx = new EvalCtx( env );
         var argList = parse( args, Cons.class );
 
-        EvalCtx result = new Continuation<EvalCtx>().toStack(
+        EvalCtx result = new Trampoline<EvalCtx>().toStack(
                 cont -> set._executeImpl( ctx, argList, cont ) );
 
         // Ensure proper context propagation.

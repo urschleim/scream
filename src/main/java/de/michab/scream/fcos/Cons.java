@@ -18,8 +18,8 @@ import de.michab.scream.RuntimeX;
 import de.michab.scream.fcos.Compiled.L;
 import de.michab.scream.pops.EvalCtx;
 import de.michab.scream.util.ConsToString;
-import de.michab.scream.util.Continuation.Cont;
-import de.michab.scream.util.Continuation.Thunk;
+import de.michab.scream.util.Trampoline.Cont;
+import de.michab.scream.util.Trampoline.Thunk;
 import de.michab.scream.util.Scut;
 
 /**
