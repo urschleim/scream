@@ -7,6 +7,7 @@ package de.michab.scream.fcos;
 
 import java.util.Arrays;
 import java.util.StringJoiner;
+import java.util.function.Function;
 
 import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
@@ -186,13 +187,38 @@ public class Vector
     @Override
     public String toString()
     {
+        return render( e -> toString( e ) );
+    }
+
+    /**
+     * @return The machine-readable representation of the vector, i.e. the
+     * elements are represented as by {@code write}.
+     */
+    @Override
+    public String forWrite()
+    {
+        return render( e -> forWrite( e ) );
+    }
+
+    /**
+     * @return The human-readable representation of the vector, i.e. the
+     * elements are represented as by {@code display}.
+     */
+    @Override
+    public String forDisplay()
+    {
+        return render( e -> forDisplay( e ) );
+    }
+
+    private String render( Function<FirstClassObject,String> renderer )
+    {
         StringJoiner result = new StringJoiner(
                 " ",
                 "#(",
                 ")" );
 
         for ( var c : _theArray )
-            result.add( toString( c ) );
+            result.add( c == Cons.NIL ? "()" : renderer.apply( c ) );
 
         return result.toString();
     }

@@ -324,7 +324,7 @@ public class SchemeString
     }
 
     @Override
-    public String forRead()
+    public String forWrite()
     {
         return "\"" + scEscape( getValue() ) + "\"";
     }
@@ -346,7 +346,7 @@ public class SchemeString
     @Override
     public String toString()
     {
-        return forRead();
+        return forWrite();
     }
 
     /**

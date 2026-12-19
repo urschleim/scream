@@ -91,6 +91,28 @@ public class SchemeScannerTest extends ScreamBaseTest
         assertEquals( 'λ', t.characterValue() );
     }
     @Test
+    public void characterHex_bounds() throws Exception
+    {
+        assertEquals( (char)0, toToken( "#\\x0" ).characterValue() );
+        assertEquals( (char)0, toToken( "#\\x0000" ).characterValue() );
+        assertEquals( (char)1, toToken( "#\\x1" ).characterValue() );
+        assertEquals( (char)0xd7ff, toToken( "#\\xD7FF" ).characterValue() );
+        assertEquals( (char)0xe000, toToken( "#\\xE000" ).characterValue() );
+        assertEquals( (char)0xffff, toToken( "#\\xFFFF" ).characterValue() );
+    }
+    @Test
+    public void characterHex_surrogates() throws Exception
+    {
+        for ( var hex : new String[]{ "D800", "DBFF", "DC00", "DFFF", "d800" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( "#\\x" + hex ),
+                    hex );
+            assertEquals( Code.SCAN_UNEXPECTED_CHAR, rx.getCode(), hex );
+        }
+    }
+    @Test
     public void characterHex_ffff1() throws Exception
     {
         try
@@ -478,6 +500,16 @@ public class SchemeScannerTest extends ScreamBaseTest
         testFloat( "-313.0e-1", -31.3d );
         testFloat( "-313.0e2", -31300d );
         testFloat( ".313e3", 313d );
+    }
+
+    @Test
+    public void numberDoubleUpperCaseExponent() throws Exception
+    {
+        testFloat( "313E0", 313d );
+        testFloat( "1.0E10", 1e10d );
+        testFloat( "1.5E-5", 1.5e-5d );
+        testFloat( "-313.0E1", -3130d );
+        testFloat( ".313E3", 313d );
     }
 
     @Test

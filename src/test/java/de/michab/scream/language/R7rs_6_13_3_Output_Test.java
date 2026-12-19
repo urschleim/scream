@@ -26,6 +26,75 @@ import de.michab.scream.fcos.SchemeString;
  */
 public class R7rs_6_13_3_Output_Test extends ScreamBaseTest
 {
+    private String output( String script ) throws Exception
+    {
+        var se = scriptEngine();
+        var sw = new StringWriter();
+
+        var context = se.getContext();
+        context.setWriter( sw );
+        se.setContext( context );
+
+        se.evalFco( script );
+
+        return sw.toString();
+    }
+
+    @Test
+    public void write_emptyList() throws Exception
+    {
+        assertEquals( "()", output( "(write '())" ) );
+        assertEquals( "()", output( "(display '())" ) );
+    }
+
+    @Test
+    public void write_list() throws Exception
+    {
+        assertEquals(
+                "(\"a\" #\\b |c d| ())",
+                output( "(write '(\"a\" #\\b |c d| ()))" ) );
+    }
+
+    @Test
+    public void display_list() throws Exception
+    {
+        assertEquals(
+                "(a b c d ())",
+                output( "(display '(\"a\" #\\b |c d| ()))" ) );
+    }
+
+    @Test
+    public void write_nested() throws Exception
+    {
+        assertEquals(
+                "(1 (2 \"x\" . |y z|) #(\"w\" ()))",
+                output( "(write '(1 (2 \"x\" . |y z|) #(\"w\" ())))" ) );
+    }
+
+    @Test
+    public void display_nested() throws Exception
+    {
+        assertEquals(
+                "(1 (2 x . y z) #(w ()))",
+                output( "(display '(1 (2 \"x\" . |y z|) #(\"w\" ())))" ) );
+    }
+
+    @Test
+    public void write_vector() throws Exception
+    {
+        assertEquals(
+                "#(\"a\" #\\b |c d| ())",
+                output( "(write #(\"a\" #\\b |c d| ()))" ) );
+    }
+
+    @Test
+    public void display_vector() throws Exception
+    {
+        assertEquals(
+                "#(a b c d ())",
+                output( "(display #(\"a\" #\\b |c d| ()))" ) );
+    }
+
     /**
      * p59
      */

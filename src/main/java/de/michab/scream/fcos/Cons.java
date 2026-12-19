@@ -504,6 +504,26 @@ public class Cons
     }
 
     /**
+     * @return The machine-readable representation of the list, i.e. the
+     * elements are represented as by {@code write}.
+     */
+    @Override
+    public String forWrite()
+    {
+        return new ConsToString( this, e -> forWrite( e ) ).toString();
+    }
+
+    /**
+     * @return The human-readable representation of the list, i.e. the
+     * elements are represented as by {@code display}.
+     */
+    @Override
+    public String forDisplay()
+    {
+        return new ConsToString( this, e -> forDisplay( e ) ).toString();
+    }
+
+    /**
      * @return A recursive copy of this list.
      * @throws RuntimeX
      */

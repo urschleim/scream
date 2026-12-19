@@ -122,15 +122,26 @@ public class SchemeCharacter
         return Character.toString( _character );
     }
 
+    /**
+     * Create a string from this object suitable for the read() operation.
+     * Characters that have a name in r7rs are written by name.
+     */
     @Override
-    public String forRead()
+    public String forWrite()
     {
-        if ( '\n' == _character )
-            return "#\\newline";
-        else if ( ' ' == _character )
-            return "#\\space";
-        else
-            return "#\\" + _character;
+        return switch ( _character )
+        {
+            case 0x07 -> "#\\alarm";
+            case 0x08 -> "#\\backspace";
+            case 0x7f -> "#\\delete";
+            case 0x1b -> "#\\escape";
+            case '\n' -> "#\\newline";
+            case 0x00 -> "#\\null";
+            case '\r' -> "#\\return";
+            case ' ' -> "#\\space";
+            case '\t' -> "#\\tab";
+            default -> "#\\" + _character;
+        };
     }
 
     /**
