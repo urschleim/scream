@@ -96,7 +96,21 @@ public class SchemeScannerTest extends ScreamBaseTest
         assertEquals( (char)0, toToken( "#\\x0" ).characterValue() );
         assertEquals( (char)0, toToken( "#\\x0000" ).characterValue() );
         assertEquals( (char)1, toToken( "#\\x1" ).characterValue() );
+        assertEquals( (char)0xd7ff, toToken( "#\\xD7FF" ).characterValue() );
+        assertEquals( (char)0xe000, toToken( "#\\xE000" ).characterValue() );
         assertEquals( (char)0xffff, toToken( "#\\xFFFF" ).characterValue() );
+    }
+    @Test
+    public void characterHex_surrogates() throws Exception
+    {
+        for ( var hex : new String[]{ "D800", "DBFF", "DC00", "DFFF", "d800" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( "#\\x" + hex ),
+                    hex );
+            assertEquals( Code.SCAN_UNEXPECTED_CHAR, rx.getCode(), hex );
+        }
     }
     @Test
     public void characterHex_ffff1() throws Exception

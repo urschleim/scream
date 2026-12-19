@@ -371,7 +371,8 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
     {
       var value = Integer.parseInt( matched, 16 );
 
-      if ( value >= 0 && value <= 0xffff )
+      // Surrogates are not unicode scalar values.
+      if ( value >= 0 && value <= 0xffff && ( value < 0xd800 || value > 0xdfff ) )
         return new Token( (char)value, sourcePosition() );
     }
     catch ( Exception e )
