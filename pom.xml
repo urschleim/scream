@@ -80,6 +80,35 @@
                     <showDeprecation>true</showDeprecation>
                 </configuration>
             </plugin>
+            <!--
+                Running the tests with a reduced heap.
+
+                The heap tests in R7rs_3_5_Proper_tail_recursion_Test (names
+                starting with 'heap') run millions of iterations.  They only
+                detect a missing proper tail call if the heap is small enough
+                to be exhausted by a continuation chain that grows with each
+                iteration.  Surefire does not set a heap size, so a normal
+                run uses the JVM default, usually a quarter of the physical
+                memory, and these tests then pass even if tail calls are
+                broken.
+
+                To run them with a reduced heap:
+
+                1. Make sure the resources were copied, the tests fail with a
+                   MissingResourceException otherwise:
+                       mvn -o resources:resources
+                2. Run the test class and pass the JVM option to the forked
+                   test JVM using the 'argLine' property:
+                       mvn -o test -Dtest=R7rs_3_5_Proper_tail_recursion_Test -DargLine=-Xmx48m
+                3. A broken tail call shows up as 'Java heap space' or an
+                   OutOfMemoryError in the surefire output.  48m is enough
+                   for a correct implementation and too small for a
+                   continuation chain of 1,000,000 entries.
+
+                Do not run the whole suite with such a small heap, other
+                tests may need more memory.  The deterministic 'probe' tests
+                in the same class do not depend on the heap size.
+            -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

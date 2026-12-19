@@ -638,7 +638,9 @@ public class Primitives
      */
     private static Cont<EvalCtx> _rejoin( EvalCtx ctx, Cont<EvalCtx> c )
     {
-        return result -> c.accept( ctx.setValue( result.getValue() ) );
+        // Not wrapping an already existing Return keeps a call in tail
+        // position of the body a proper tail call.
+        return Return.of( ctx, c );
     }
 
     /**
@@ -1015,12 +1017,21 @@ public class Primitives
         if ( expressions == Cons.NIL )
             return () -> c.accept( ctx.setValue( Bool.F ) );
 
+        var rest = (Cons)expressions.getCdr();
+
+        // The last test is in tail position.
+        if ( rest == Cons.NIL )
+            return Primitives._eval(
+                    ctx,
+                    expressions.getCar(),
+                    c );
+
         return Primitives._eval(
                 ctx,
                 expressions.getCar(),
                 result -> Bool.isTrue( result.getValue() ) ?
                         c.accept( result ) :
-                        _or( ctx, (Cons)expressions.getCdr(), c ) );
+                        _or( ctx, rest, c ) );
     }
 
     /**
