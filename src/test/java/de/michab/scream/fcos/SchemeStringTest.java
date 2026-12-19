@@ -167,6 +167,16 @@ public class SchemeStringTest
     }
 
     @Test
+    public void equalStringsHaveEqualHashCodes() throws Exception
+    {
+        var a = SchemeString.make( "313" );
+        var b = SchemeString.make( "313" );
+
+        assertTrue( a.equals( b ) );
+        assertEquals( a.hashCode(), b.hashCode() );
+    }
+
+    @Test
     public void appendTest() throws Exception
     {
         var thirteen = SchemeString.make( "313" );

@@ -12,7 +12,11 @@ import de.michab.scream.RuntimeX;
 import de.michab.scream.util.Scut;
 
 /**
- * Represents the Scheme string type.
+ * The Scheme string type.
+ *
+ * Note: Do not use non-constant SchemeStrings as keys in a hash table
+ * since a mutation of a string would change its hash code and
+ * confuse the hash table.
  *
  * @author Michael Binz
  */
@@ -315,6 +319,12 @@ public class SchemeString
         {
             return false;
         }
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return getValue().hashCode();
     }
 
     /**
