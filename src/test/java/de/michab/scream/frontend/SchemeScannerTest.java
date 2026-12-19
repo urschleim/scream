@@ -8,6 +8,7 @@ package de.michab.scream.frontend;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -145,12 +146,158 @@ public class SchemeScannerTest extends ScreamBaseTest
     }
 
     @Test
+    public void stringVerticalBarEscape() throws Exception
+    {
+        var t = toToken( "\"a\\|b\"" );
+
+        assertEquals( Token.Tk.String, t.getType() );
+        assertEquals( "a\\|b", t.stringValue() );
+    }
+
+    @Test
+    public void stringEscapes() throws Exception
+    {
+        var s = "a\\a\\b\\t\\n\\r\\\"\\\\\\|\\x41;b";
+        var t = toToken( "\"" + s + "\"" );
+
+        assertEquals( Token.Tk.String, t.getType() );
+        assertEquals( s, t.stringValue() );
+    }
+
+    @Test
+    public void stringRawNewline() throws Exception
+    {
+        var t = toToken( "\"a\nb\r\nc\"" );
+
+        assertEquals( Token.Tk.String, t.getType() );
+        assertEquals( "a\nb\r\nc", t.stringValue() );
+    }
+
+    @Test
+    public void stringLineContinuation() throws Exception
+    {
+        var s = "a\\  \t\r\n \tb";
+        var t = toToken( "\"" + s + "\"" );
+
+        assertEquals( Token.Tk.String, t.getType() );
+        assertEquals( s, t.stringValue() );
+    }
+
+    @Test
+    public void stringHexEscapeValid() throws Exception
+    {
+        for ( var hex : new String[]{
+                "0", "41", "00000041", "D7FF", "E000", "FFFF", "d7ff", "10000",
+                "1F600", "10FFFF", "010FFF" } )
+        {
+            var s = "\\x" + hex + ";";
+            var t = toToken( "\"" + s + "\"" );
+
+            assertEquals( Token.Tk.String, t.getType(), hex );
+            assertEquals( s, t.stringValue(), hex );
+        }
+    }
+
+    @Test
+    public void stringHexEscapeInvalidValue() throws Exception
+    {
+        for ( var hex : new String[]{
+                "D800", "DBFF", "DC00", "DFFF", "d800", "0D800", "110000",
+                "FFFFFF", "1000000" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( "\"\\x" + hex + ";\"" ),
+                    hex );
+            assertEquals( Code.SCAN_UNEXPECTED_CHAR, rx.getCode(), hex );
+        }
+    }
+
+    @Test
+    public void stringInvalidEscape() throws Exception
+    {
+        for ( var s : new String[]{ "a\\qb", "\\0", "\\v", "\\ b", "\\x41" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( "\"" + s + "\"" ),
+                    s );
+            assertEquals( Code.SCAN_UNEXPECTED_CHAR, rx.getCode(), s );
+        }
+
+        var rx = assertThrows(
+                RuntimeX.class,
+                () -> toToken( "\"a\\qb\"" ) );
+        assertEquals( str( "\\q" ), rx.getArgument( 2 ) );
+    }
+
+    @Test
+    public void stringUnterminated() throws Exception
+    {
+        for ( var s : new String[]{ "\"abc", "\"abc\n", "\"abc\\", "\"abc\\\"" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( s ),
+                    s );
+            assertEquals( Code.SCAN_UNBALANCED_QUOTE, rx.getCode(), s );
+        }
+    }
+
+    @Test
     public void symbol() throws Exception
     {
         var t = toToken( "+" );
 
         assertEquals( Token.Tk.Symbol, t.getType() );
         assertEquals( "+", t.stringValue() );
+    }
+
+    @Test
+    public void symbolVerticalBars() throws Exception
+    {
+        var t = toToken( "|donald|" );
+
+        assertEquals( Token.Tk.Symbol, t.getType() );
+        assertEquals( "donald", t.stringValue() );
+    }
+
+    @Test
+    public void symbolVerticalBarsSpecialContent() throws Exception
+    {
+        assertEquals( "", toToken( "||" ).stringValue() );
+        assertEquals( "donald duck", toToken( "|donald duck|" ).stringValue() );
+        assertEquals( "a|b", toToken( "|a\\|b|" ).stringValue() );
+        assertEquals( "a\tb\n", toToken( "|a\\tb\\n|" ).stringValue() );
+        assertEquals( "(a)", toToken( "|(a)|" ).stringValue() );
+    }
+
+    @Test
+    public void symbolHexEscape() throws Exception
+    {
+        for ( var hex : new String[]{ "0", "41", "D7FF", "E000", "10FFFF" } )
+        {
+            var t = toToken( "|a\\x" + hex + ";b|" );
+            var expected = "a" +
+                    new String( Character.toChars( Integer.parseInt( hex, 16 ) ) ) +
+                    "b";
+
+            assertEquals( Token.Tk.Symbol, t.getType(), hex );
+            assertEquals( expected, t.stringValue(), hex );
+        }
+    }
+
+    @Test
+    public void symbolHexEscapeInvalidValue() throws Exception
+    {
+        for ( var hex : new String[]{ "D800", "DFFF", "110000" } )
+        {
+            var rx = assertThrows(
+                    RuntimeX.class,
+                    () -> toToken( "|a\\x" + hex + ";b|" ),
+                    hex );
+            assertEquals( Code.SCAN_UNEXPECTED_CHAR, rx.getCode(), hex );
+        }
     }
 
     @Test

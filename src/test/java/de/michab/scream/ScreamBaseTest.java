@@ -315,6 +315,15 @@ public class ScreamBaseTest
     }
 
     /**
+     * Returns the file's path escaped for use inside a Scheme string
+     * literal.  Needed since Windows paths contain backslashes.
+     */
+    protected static String scPath( File file )
+    {
+        return SchemeString.scEscape( file.getPath() );
+    }
+
+    /**
      * Creates a file and passes it to the received lambda.
      * After execution of the operation, the passed file is deleted.
      *
