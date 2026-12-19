@@ -19,6 +19,7 @@ import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.fcos.Cons;
 import de.michab.scream.fcos.Port;
 import de.michab.scream.fcos.SchemeString;
+import de.michab.scream.fcos.Symbol;
 import de.michab.scream.fcos.Vector;
 
 public class SchemeParserTest extends ScreamBaseTest
@@ -118,6 +119,17 @@ public class SchemeParserTest extends ScreamBaseTest
         assertEquals( x2, y.toString() );
         var z = sp.getExpression();
         assertEquals( Port.EOF, z );
+    }
+
+    @Test
+    public void symbolVerticalBars() throws Exception
+    {
+        assertEquals(
+                Symbol.createObject( "donald" ),
+                new SchemeParser( "|donald|" ).getExpression() );
+        assertEquals(
+                new SchemeParser( "donald" ).getExpression(),
+                new SchemeParser( "|donald|" ).getExpression() );
     }
 
     @Test

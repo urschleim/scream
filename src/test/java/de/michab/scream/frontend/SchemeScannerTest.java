@@ -254,15 +254,36 @@ public class SchemeScannerTest extends ScreamBaseTest
     }
 
     @Test
+    public void symbolVerticalBars() throws Exception
+    {
+        var t = toToken( "|donald|" );
+
+        assertEquals( Token.Tk.Symbol, t.getType() );
+        assertEquals( "donald", t.stringValue() );
+    }
+
+    @Test
+    public void symbolVerticalBarsSpecialContent() throws Exception
+    {
+        assertEquals( "", toToken( "||" ).stringValue() );
+        assertEquals( "donald duck", toToken( "|donald duck|" ).stringValue() );
+        assertEquals( "a|b", toToken( "|a\\|b|" ).stringValue() );
+        assertEquals( "a\tb\n", toToken( "|a\\tb\\n|" ).stringValue() );
+        assertEquals( "(a)", toToken( "|(a)|" ).stringValue() );
+    }
+
+    @Test
     public void symbolHexEscape() throws Exception
     {
         for ( var hex : new String[]{ "0", "41", "D7FF", "E000", "10FFFF" } )
         {
-            var s = "|a\\x" + hex + ";b|";
-            var t = toToken( s );
+            var t = toToken( "|a\\x" + hex + ";b|" );
+            var expected = "a" +
+                    new String( Character.toChars( Integer.parseInt( hex, 16 ) ) ) +
+                    "b";
 
             assertEquals( Token.Tk.Symbol, t.getType(), hex );
-            assertEquals( s, t.stringValue(), hex );
+            assertEquals( expected, t.stringValue(), hex );
         }
     }
 

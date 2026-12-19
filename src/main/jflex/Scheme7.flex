@@ -14,6 +14,7 @@ import de.michab.scream.Raise;
 import de.michab.scream.RuntimeX;
 import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.fcos.Number;
+import de.michab.scream.fcos.SchemeString;
 import de.michab.scream.fcos.Symbol;
 import de.michab.scream.frontend.Token.Tk;
 import de.michab.scream.util.SourcePosition;
@@ -341,7 +342,12 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
 <YYINITIAL> {
   {IDENTIFIER} {
-    return new Token( Tk.Symbol, yytext(), sourcePosition() );
+    var name = yytext();
+    // Identifiers in vertical lines: Remove the lines and resolve the
+    // escapes.  The scanner has already validated the escapes.
+    if ( name.startsWith( "|" ) )
+      name = SchemeString.scUnescape( name.substring( 1, name.length()-1 ) );
+    return new Token( Tk.Symbol, name, sourcePosition() );
   }
 
   {DOT} {

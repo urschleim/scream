@@ -5,6 +5,8 @@
  */
 package de.michab.scream.fcos;
 
+import java.util.regex.Pattern;
+
 import org.smack.util.collections.WeakMapWithProducer;
 
 import de.michab.scream.pops.EvalCtx;
@@ -91,6 +93,83 @@ extends FirstClassObject
     public String toString()
     {
         return _name;
+    }
+
+    private static final String INITIAL = "[a-zA-Z!$%&*/:<=>?^_~]";
+    private static final String SUBSEQUENT = "[a-zA-Z0-9!$%&*/:<=>?^_~+\\-.@]";
+    private static final String SIGN_SUBSEQUENT = "[a-zA-Z!$%&*/:<=>?^_~+\\-@]";
+    private static final String DOT_SUBSEQUENT = "[a-zA-Z!$%&*/:<=>?^_~+\\-@.]";
+
+    /**
+     * Matches the names that can be written without vertical lines, i.e. the
+     * r7rs identifiers that are not in vertical lines.
+     */
+    private static final Pattern PLAIN_IDENTIFIER = Pattern.compile(
+            INITIAL + SUBSEQUENT + "*|" +
+            "[+\\-]|" +
+            "[+\\-]" + SIGN_SUBSEQUENT + SUBSEQUENT + "*|" +
+            "[+\\-]\\." + DOT_SUBSEQUENT + SUBSEQUENT + "*|" +
+            "\\." + DOT_SUBSEQUENT + SUBSEQUENT + "*" );
+
+    /**
+     * Identifiers that are read as numbers and therefore need vertical lines.
+     */
+    private static final Pattern NUMBER_LIKE = Pattern.compile(
+            "[+\\-](i|inf\\.0|nan\\.0)",
+            Pattern.CASE_INSENSITIVE );
+
+    private String _forRead;
+
+    /**
+     * Returns the machine-readable representation.  This is the name if the
+     * name is a plain identifier.  Otherwise the name is written in vertical
+     * lines, with the characters that need it escaped.
+     */
+    @Override
+    public String forRead()
+    {
+        var result = _forRead;
+
+        if ( result == null )
+        {
+            result =
+                    PLAIN_IDENTIFIER.matcher( _name ).matches() &&
+                    ! NUMBER_LIKE.matcher( _name ).matches() ?
+                            _name :
+                            "|" + escapeForVerticalLines( _name ) + "|";
+            _forRead = result;
+        }
+
+        return result;
+    }
+
+    /**
+     * Escapes a name according to the r7rs symbol element rules.  Note that
+     * these, other than the string rules, have no escape for the backslash,
+     * a hex escape is used instead.
+     */
+    private static String escapeForVerticalLines( String name )
+    {
+        var result = new StringBuilder( name.length() );
+
+        for ( int i = 0 ; i < name.length() ; i++ )
+        {
+            var c = name.charAt( i );
+
+            switch ( c )
+            {
+            case '|' -> result.append( "\\|" );
+            case '\\' -> result.append( "\\x5c;" );
+            case 0x07 -> result.append( "\\a" );
+            case '\b' -> result.append( "\\b" );
+            case '\t' -> result.append( "\\t" );
+            case '\n' -> result.append( "\\n" );
+            case '\r' -> result.append( "\\r" );
+            default -> result.append( c );
+            }
+        }
+
+        return result.toString();
     }
 
     /**
