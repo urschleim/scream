@@ -334,7 +334,9 @@ public class R7rs_6_10_Control_features_Test extends ScreamBaseTest
                 (call-with-current-continuation (lambda (c) (k c)))
                 (display 4 out)))
             (mondo-bizarro)
-            (get-output-string out)
+            (define result (get-output-string out))
+            (close-port out)
+            result
             """ );
         assertEqualq( str("1121314"), result );
     }

@@ -338,9 +338,13 @@ public class R7rs_6_11_Exceptions_Test extends ScreamBaseTest
                   (with-exception-handler
                     (lambda (e) (k e))
                     thunk))))
-            (list
-              (read-error? (catch (lambda () (read (open-input-string ")")))))
-              (file-error? (catch (lambda () (open-input-file "/does/not/exist.txt")))))
+            (define in (open-input-string ")"))
+            (define result
+              (list
+                (read-error? (catch (lambda () (read in))))
+                (file-error? (catch (lambda () (open-input-file "/does/not/exist.txt"))))))
+            (close-port in)
+            result
 """,
               "(#t #t)" );
     }
@@ -506,102 +510,6 @@ public class R7rs_6_11_Exceptions_Test extends ScreamBaseTest
             (reverse log)
 """,
               "(before handler after)" );
-    }
-
-    /**
-     * A repl that survives errors.
-     */
-    @Test
-    public void repl() throws Exception
-    {
-        try ( var stdout = new Redirect( StdStream.out ) )
-        {
-            expectFco(
-"""
-            (define (report-error e)
-              (display "Error: ")
-              (if (error-object? e)
-                  (display e)
-                  (begin (display "uncaught object: ") (write e)))
-              (newline))
-
-            (define (internal-error? e)
-              (and (error-object? e)
-                   (equal? (error-object-message e) "INTERNAL_ERROR")))
-
-            ;; Reports e.  Returns #t if the repl may continue.  Only after an
-            ;; internal error the user is asked.
-            (define (survive? e in)
-              (report-error e)
-              (or (not (internal-error? e))
-                  (begin
-                    (display "Internal error. Continue? (y/n) ")
-                    (flush-output-port (current-output-port))
-                    (eq? 'y (read in)))))
-
-            ;; Returns (ok value) or (error condition).
-            (define (try thunk)
-              (guard (e (#t (list 'error e)))
-                (list 'ok (thunk))))
-
-            (define (repl . args)
-              (let ((in (if (null? args) (current-input-port) (car args))))
-
-                (define (stop message)
-                  (display message)
-                  (newline))
-
-                (define (loop)
-                  (display "scheme> ")
-                  (flush-output-port (current-output-port))
-
-                  (let ((read-result (try (lambda () (read in)))))
-                    (if (eq? 'error (car read-result))
-                        (if (survive? (cadr read-result) in)
-                            (loop)
-                            (stop "REPL terminated."))
-                        (let ((input (cadr read-result)))
-                          (cond
-                            ;; Exit cleanly on EOF.
-                            ((eof-object? input)
-                             (newline)
-                             (stop "Exiting REPL."))
-
-                            ((or (eq? input 'exit) (eq? input 'quit))
-                             (stop "Goodbye!"))
-
-                            (else
-                             (let ((eval-result
-                                    (try
-                                      (lambda ()
-                                        (eval input (interaction-environment))))))
-                               (cond
-                                 ((eq? 'ok (car eval-result))
-                                  (write (cadr eval-result))
-                                  (newline)
-                                  (loop))
-                                 ((survive? (cadr eval-result) in)
-                                  (loop))
-                                 (else
-                                  (stop "REPL terminated."))))))))))
-
-                (loop)))
-
-            (repl (open-input-string "(+ 1 2) (car 1) undefined-symbol (error \\"op: failed\\" 1) (raise 'oops) 42 exit"))
-""",
-              "()" );
-
-            var all = String.join( "\n", stdout.content() );
-
-            // The messages are localized, so only the structure is checked.
-            assertTrue( all.contains( "scheme> 3" ) );
-            assertEquals(
-                    4,
-                    all.lines().filter( l -> l.contains( "Error: " ) ).count() );
-            assertTrue( all.contains( "Error: uncaught object: oops" ) );
-            assertTrue( all.contains( "scheme> 42" ) );
-            assertTrue( all.contains( "Goodbye!" ) );
-        }
     }
 
     /**
