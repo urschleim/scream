@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2022 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.language;
 
@@ -114,13 +114,13 @@ public class R7rs_6_7_Strings_Test extends ScreamBaseTest
     @Test
     public void string_set() throws Exception
     {
-        expectFco(
+        expectError(
 """
-                (define donald "Tonald")
+                (define donald '"Tonald")
                 (string-set! donald 0 #\\D)
                 donald
 """,
-                "\"Donald\"");
+                Code.CANNOT_MODIFY_CONSTANT );
     }
     @Test
     public void string_set_constant() throws Exception
@@ -134,6 +134,19 @@ public class R7rs_6_7_Strings_Test extends ScreamBaseTest
                 Code.CANNOT_MODIFY_CONSTANT );
     }
 
+    /**
+     * R7RS: String literals are constant, mutating one is an error.
+     */
+    @Test
+    public void string_set_literal_is_constant() throws Exception
+    {
+        expectError(
+"""
+                (define (literal) "Tonald")
+                (string-set! (literal) 0 #\\D)
+""",
+                Code.CANNOT_MODIFY_CONSTANT );
+    }
 
     // ----------
 
@@ -248,7 +261,7 @@ public class R7rs_6_7_Strings_Test extends ScreamBaseTest
     {
         expectFco(
                 """
-                (define schlawinia "Schlawinia Kümmelbein")
+                (define schlawinia (string-copy "Schlawinia Kümmelbein"))
                 (string-fill! schlawinia #\\x)
                 schlawinia
                 """,

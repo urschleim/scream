@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2024 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
@@ -76,7 +76,7 @@ public class SchemeString
      */
     public static SchemeString makeEscaped( String s )
     {
-        return new SchemeString( s, false );
+        return new SchemeString( s );
     }
 
     /**
@@ -88,17 +88,14 @@ public class SchemeString
      * string object with regards to object identity.)
      *
      * @param s A prototype string for the new object.
-     * @param constant Defines whether the created string represents a constant.
      */
-    private SchemeString( String s, boolean constant )
+    private SchemeString( String s )
     {
         // TODO(MB) We are not symmetric currently with the toString method.
         // We should accept here a valid Scheme string literal like
         // '"Düsenjäger\n"' including double quotes.
         _value = new StringBuilder(
                 s.replace( "\\n", "\n" ).replace( "\\\"", "\"" ) );
-        if ( constant )
-            setConstant();
     }
 
     /**
@@ -394,7 +391,7 @@ public class SchemeString
     @Override
     public SchemeString copy()
     {
-        return new SchemeString( getValue(), false );
+        return new SchemeString( getValue() );
     }
 
     /**
