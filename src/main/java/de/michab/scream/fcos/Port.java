@@ -137,7 +137,13 @@ public abstract class Port<T extends Closeable>
     protected Port( String name )
     {
         _name = name;
-        _state._name = toString() + "id=" + id();
+        // The stream is not yet set here, so the open/closed state must not
+        // be part of the name; the port is open when the cleaner runs.
+        _state._name = String.format(
+                "#<%s '%s'> id=%s",
+                getTypename( this ),
+                name,
+                id() );
     }
 
     public String name()
