@@ -391,7 +391,7 @@ public class SchemeString
     @Override
     public SchemeString copy()
     {
-        return new SchemeString( getValue() );
+        return new SchemeString( new StringBuilder( getValue() ) );
     }
 
     /**

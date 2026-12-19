@@ -49,6 +49,14 @@ public class SchemeStringTest
     }
 
     @Test
+    public void copyPreservesEscapeSequences() throws Exception
+    {
+        // Backslash followed by 'n', i.e. not a newline.
+        var s = SchemeString.make( "a\\nb\\\"c" );
+        assertEquals( s.getValue(), s.copy().getValue() );
+    }
+
+    @Test
     public void constantness2() throws Exception
     {
         SchemeString s = FirstClassObject.setConstant(
