@@ -1,11 +1,11 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2024 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 
 //
-// A scanner definition for Scheme r7rs 7.1.1 p61 
+// A scanner definition for Scheme r7rs 7.1.1 p61
 //
 
 package de.michab.scream.frontend;
@@ -83,7 +83,7 @@ public boolean hasBufferedInput()
 
 private SourcePosition sourcePosition()
 {
-    return new SourcePosition( 
+    return new SourcePosition(
         getLine(),
         getColumn(),
         _filename );
@@ -115,7 +115,7 @@ line_ending = \r|\n|\r\n|\u2028|\u2029|\u000B|\u000C|\u0085
 
 SINGLE_LINE_COMMENT =
   ";" .*
-  
+
 NC_BEGIN =
   "#|"
 
@@ -132,7 +132,7 @@ directive =
   "#!fold-case" |
   "#!no-fold-case"
 
-atmosphere = 
+atmosphere =
   {whitespace} |
   {SINGLE_LINE_COMMENT} |
   {directive}
@@ -140,7 +140,7 @@ atmosphere =
 INTERTOKEN_SPACE =
   {atmosphere}+
 
-IDENTIFIER = 
+IDENTIFIER =
   {initial}({subsequent})* |
   {vertical_line} {symbol_element}* {vertical_line} |
   {peculiar_identifier}
@@ -155,8 +155,8 @@ letter =
 specialinitial =
   [\!\$\%\&\*\/\:\<\=\>\?\^\_\~]
 
-subsequent = 
-  {initial} | 
+subsequent =
+  {initial} |
   {digit} |
   {special_subsequent}
 
@@ -168,9 +168,9 @@ hex_digit =
   {digit} |
   [a-fA-F]
 
-special_subsequent = 
-  {sign} | 
-  "." | 
+special_subsequent =
+  {sign} |
+  "." |
   "@"
 
 inline_hex_escape =
@@ -220,7 +220,7 @@ symbol_element =
 
 
 BOOLEAN =
-  "#t" | "#f" | "#true" | "#false" | 
+  "#t" | "#f" | "#true" | "#false" |
   "#T" | "#F" | "#TRUE" | "#FALSE"
 
 //
@@ -231,14 +231,14 @@ char_prefix =
   "#\\"
 
 CHARACTER =
-  {char_prefix} . 
+  {char_prefix} .
 
 CHARACTER_HEX =
   {char_prefix} "x" {hex_scalar_value}
 
 // Character names are dynamically checked in the rule.
 CHARACTER_NAME =
-  {char_prefix} {letter}{letter}+ 
+  {char_prefix} {letter}{letter}+
 
 //
 // Strings
@@ -381,7 +381,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
     // Remove prefix '#\x'.
     String matched = yytext().substring( 3 );
 
-    try 
+    try
     {
       var value = Integer.parseInt( matched, 16 );
 
@@ -392,7 +392,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
     catch ( Exception e )
     {
     }
-    
+
     throw Raise.mScanUnexpectedChar( sourcePosition(), yytext() );
   }
 
@@ -427,8 +427,8 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
   {LABEL} {
     var number = yytext();
-   
-    return new Token( 
+
+    return new Token(
         Tk.Label,
         Number.make( Long.parseLong( number.substring( 1, number.length()-1 ) ) ),
         sourcePosition() );
@@ -436,8 +436,8 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
   {LABEL_REFERENCE} {
     var number = yytext();
-   
-    return new Token( 
+
+    return new Token(
         Tk.LabelReference,
         Number.make( Long.parseLong( number.substring( 1, number.length()-1 ) ) ),
         sourcePosition() );
@@ -456,7 +456,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
   {INTEGER} {
     var matched = yytext();
-    
+
     boolean inexact = matched.contains( "#i" );
     boolean exact = matched.contains( "#e" );
 
@@ -488,7 +488,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
         matched = matched.replace( "#b", "" );
         radix = 2;
     }
-    else if ( r8 ) 
+    else if ( r8 )
     {
         matched = matched.replace( "#o", "" );
         radix = 8;
@@ -520,7 +520,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
   {REAL} {
     var matched = yytext();
-    
+
     boolean inexact = matched.contains( "#i" );
     boolean exact = matched.contains( "#e" );
 
@@ -613,7 +613,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
 
   // Catch unmatched characters.
   . {
-    throw Raise.mScanUnexpectedChar( 
+    throw Raise.mScanUnexpectedChar(
         sourcePosition(),
         yytext() );
   }
@@ -623,7 +623,7 @@ LABEL_REFERENCE = "#" {uinteger_10} "#"
   {NC_END} {
       throw Raise.mScanUnbalancedComment( sourcePosition() );
   }
-  
+
   {LABEL} {INTERTOKEN_SPACE}? {LABEL_REFERENCE} {
     throw Raise.mSyntaxErrorF(
       SCANNER_NAME,

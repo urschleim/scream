@@ -1,7 +1,7 @@
 ;
 ; Scream @ https://github.com/urschleim/scream
 ;
-; Copyright © 1998-2023 Michael G. Binz
+; Copyright © 1998-2026 Michael G. Binz
 ;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -108,8 +108,8 @@
 ;; read-line procedure
 ;;
 (define (read-line . port)
-  (scream:exec:with:textual:input::port 
-    (lambda (port) 
+  (scream:exec:with:textual:input::port
+    (lambda (port)
       ((object port) ("readLine")))
     port))
 
@@ -141,8 +141,8 @@
 ;; read-string procedure
 ;;
 (define (read-string k . port)
-  (scream:exec:with:textual:input::port 
-    (lambda (port) 
+  (scream:exec:with:textual:input::port
+    (lambda (port)
       ((object port) ("readString:int" k)))
     port))
 
@@ -150,8 +150,8 @@
 ;; read-u8 procedure
 ;;
 (define (read-u8 . port)
-  (scream:exec:with:binary:input::port 
-    (lambda (port) 
+  (scream:exec:with:binary:input::port
+    (lambda (port)
       ((object port) ("readByte")))
     port))
 
@@ -159,8 +159,8 @@
 ;; peek-u8 procedure
 ;;
 (define (peek-u8 . port)
-  (scream:exec:with:binary:input::port 
-    (lambda (port) 
+  (scream:exec:with:binary:input::port
+    (lambda (port)
       ((object port) ("peekByte")))
     port))
 
@@ -168,8 +168,8 @@
 ;; u8-ready? procedure
 ;;
 (define (u8-ready? . port)
-  (scream:exec:with:binary:input::port 
-    (lambda (port) 
+  (scream:exec:with:binary:input::port
+    (lambda (port)
       ((object port) ("byteReady")))
     port))
 
