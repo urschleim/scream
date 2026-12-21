@@ -5,7 +5,7 @@
 
     <groupId>urschleim</groupId>
     <artifactId>scream</artifactId>
-    <version>7.21.1</version>
+    <version>7.21.2-SNAPSHOT</version>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -25,6 +25,26 @@
             <url>https://maven.pkg.github.com/smacklib/dev_smack</url>
         </repository>
     </repositories>
+
+    <!-- Needed by the maven-release-plugin. -->
+    <scm>
+        <connection>scm:git:https://github.com/urschleim/scream.git</connection>
+        <developerConnection>scm:git:https://github.com/urschleim/scream.git</developerConnection>
+        <url>https://github.com/urschleim/scream</url>
+    </scm>
+
+    <!--
+        Target of 'mvn deploy' and of the deploy step of release:perform.
+        The id 'github' needs a matching <server> entry with a token in
+        the settings.xml.
+    -->
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Apache Maven Packages</name>
+            <url>https://maven.pkg.github.com/urschleim/scream</url>
+        </repository>
+    </distributionManagement>
 
     <dependencies>
         <dependency>
@@ -76,6 +96,23 @@
             </resource>
         </resources>
         <plugins>
+            <!--
+                Release with 'mvn release:prepare release:perform'.
+
+                prepare removes -SNAPSHOT from the version, builds and tests,
+                commits, creates the tag and sets the next development
+                version.  perform checks out the tag and deploys it.
+                Use 'mvn release:prepare -DdryRun=true' to try it without
+                committing.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-release-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <tagNameFormat>R_@{project.version}</tagNameFormat>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
