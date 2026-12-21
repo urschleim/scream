@@ -6,6 +6,9 @@
 package de.michab.scream.language;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.smack.util.io.Redirect;
@@ -14,6 +17,7 @@ import org.smack.util.io.Redirect.StdStream;
 import de.michab.scream.RuntimeX.Code;
 import de.michab.scream.ScreamBaseTest;
 import de.michab.scream.fcos.Cons;
+import de.michab.scream.fcos.SchemeString;
 
 /**
  * scream extensions
@@ -174,6 +178,51 @@ public class Scream_Extensions_Test extends ScreamBaseTest
         t.expectFco(
                 "(scream:assert:vector 'test '#())",
                 "#()" );
+    }
+
+    @Test
+    public void repl_s_scream$repl()
+            throws Exception
+    {
+        var t = makeTester();
+
+        t.execute( "(define in (open-input-string \"(+ 1 2) (car 1) exit (+ 3 4)\"))" );
+        t.execute( "(define out (open-output-string))" );
+        t.execute( "(scream:repl in out \"test-engine\")" );
+
+        var output = ((SchemeString)t.execute(
+                "(get-output-string out)" )).getValue();
+
+        t.execute( "(close-port in)" );
+        t.execute( "(close-port out)" );
+
+        assertTrue( output.startsWith( "Welcome to test-engine\nscream> " ) );
+        assertTrue( output.matches( "(?s).*=> 3\\n.*" ), output );
+        assertTrue( output.contains( "error: " ), output );
+        assertTrue( output.endsWith( "Bye, bye und auf Wiedersehen ...\n" ), output );
+        // Nothing after exit is evaluated.
+        assertFalse( output.contains( "=> 7" ), output );
+    }
+
+    @Test
+    public void repl_s_scream$repl_eof()
+            throws Exception
+    {
+        var t = makeTester();
+
+        t.execute( "(define in (open-input-string \"\"))" );
+        t.execute( "(define out (open-output-string))" );
+        t.execute( "(scream:repl in out \"test-engine\")" );
+
+        var output = ((SchemeString)t.execute(
+                "(get-output-string out)" )).getValue();
+
+        t.execute( "(close-port in)" );
+        t.execute( "(close-port out)" );
+
+        assertEquals(
+                "Welcome to test-engine\nscream> Bye, bye und auf Wiedersehen ...\n",
+                output );
     }
 
     @Test

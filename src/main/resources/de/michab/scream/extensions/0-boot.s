@@ -1,28 +1,39 @@
 ;
 ; Scream @ https://github.com/urschleim/scream
 ;
-; Copyright © 1998-2024 Michael G. Binz
+; Copyright © 1998-2026 Michael G. Binz
 ;
 
+;; Shorthand.
 (define
   scream:evaluator
   ((make-object "de.michab.scream.ScreamEvaluator") ("EVAL"))
 )
 
+;; Shorthand.
 (define
   scream:java:lang:system
   (make-object "java.lang.System")
 )
+
+;; Shorthand.
 (define
   scream:java:lang:math
   (make-object "java.lang.Math")
 )
 
-;;
+;; Shorthand.
 (define scream:class:fco
   (make-object "de.michab.scream.fcos.FirstClassObject"))
+
+;; Shorthand.
 (define scream:class:number
   (scream:java:make-class "de.michab.scream.fcos.Number"))
+
+;; Returns the trampolines current count of executed thunks.
+;; Used for performance testing and debugging.
+(define (scream:thunk-count)
+  (((scream:evaluator "CONT") ("get")) ("thunkCount")))
 
 ;;
 ;; An object to be returned if the spec defines 'unspecified'.

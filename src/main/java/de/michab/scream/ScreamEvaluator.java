@@ -283,7 +283,7 @@ public final class ScreamEvaluator implements ScriptEngine
     }
 
     /**
-     * The continuation of the evaluation currently running on this thread,
+     * The trampoline of the evaluation currently running on this thread,
      * for use by the interpreter's primitives.
      */
     public static final ThreadLocal<Trampoline<EvalCtx>> CONT =
