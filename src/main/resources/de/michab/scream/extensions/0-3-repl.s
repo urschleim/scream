@@ -15,7 +15,6 @@
   ; the read s-expression.
   (define (safe-read)
     (guard (err
-           ((error-object? err) err)
            (else err))
      (read inport)
     )
@@ -25,7 +24,6 @@
   ; the evaluated result.
   (define (safe-eval input)
     (guard (err
-           ((error-object? err) err)
            (else err))
       (eval input (interaction-environment))
     )
@@ -39,12 +37,25 @@
   (define (print-error error)
     (display "error: " outport)
     (display error outport)
-    (newline)
   )
   (define (print-result result)
     (display "=> " outport)
     (display result outport)
-    (newline)
+  )
+
+  ; Compute the overhead of the port-based evaluation.
+  (define const-overhead
+    (let*
+      (
+        (input-string (open-input-string "'()"))
+        (thunk-count-start (scream:thunk-count))
+        (ignored (safe-eval input-string))
+        (thunk-count-end (scream:thunk-count))
+        (close-port input-string)
+      )
+
+      (- thunk-count-end thunk-count-start)
+    )
   )
 
   (define (loop)
@@ -53,6 +64,8 @@
     (flush-output-port outport)
 
     (let ((sexpr (safe-read)))
+    ; This is not working.
+    ; (display (char-ready? inport))(newline)
       (cond
         ; Exit on EOF (Ctrl+D in terminal).
         ((eof-object? sexpr)
@@ -71,8 +84,17 @@
         )
 
         (else
-          (let ((result (safe-eval sexpr)))
+          (let* (
+              (start-thunk-count (scream:thunk-count))
+              (result (safe-eval sexpr))
+              ; The overhead is removed to get the net thunk count.
+              (end-thunk-count (- (scream:thunk-count) start-thunk-count const-overhead))
+            )
+            (display "thunk-count:" outport)
+            (display end-thunk-count outport)
+            (display " \n" outport)
             ((if (error-object? result) print-error print-result) result)
+            (newline)
           )
           (loop)
         )

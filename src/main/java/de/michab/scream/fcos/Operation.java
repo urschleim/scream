@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2022 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
@@ -431,19 +431,6 @@ public abstract class Operation
                     throws RuntimeX
     {
         return _executeImpl( ctx, args, c );
-    }
-
-    /**
-     * Returns A lambda that calls _execute.
-     * @param env
-     * @param args
-     * @return
-     * @throws RuntimeX
-     */
-    protected final Compiled _compile( Environment env, Cons args ) throws RuntimeX
-    {
-        // See #160
-        throw Raise.mInternalError( getClass() );
     }
 
     /**
