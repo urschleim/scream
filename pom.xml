@@ -1,11 +1,9 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>urschleim</groupId>
     <artifactId>scream</artifactId>
-    <version>7.21.2-SNAPSHOT</version>
+    <version>7.21.2</version>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -31,7 +29,8 @@
         <connection>scm:git:https://github.com/urschleim/scream.git</connection>
         <developerConnection>scm:git:https://github.com/urschleim/scream.git</developerConnection>
         <url>https://github.com/urschleim/scream</url>
-    </scm>
+      <tag>R_7.21.2</tag>
+  </scm>
 
     <!--
         Target of 'mvn deploy' and of the deploy step of release:perform.
