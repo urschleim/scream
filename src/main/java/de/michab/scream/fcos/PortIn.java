@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2022 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.fcos;
 
@@ -105,6 +105,24 @@ public class PortIn
             _parser = new SchemeParser( stream(), name() );
 
         return _parser.getExpression();
+    }
+
+    /**
+     * Checks whether a further datum can be read without blocking, based on
+     * input that is already buffered by the parser.  Unlike
+     * {@link #charReady()} this ignores trailing whitespace.  Used by the
+     * repl to decide whether a prompt is needed.
+     *
+     * @return {@code True} if buffered input contains a further datum.
+     * @throws RuntimeX In case the port is closed.
+     */
+    public boolean datumPending()
+            throws RuntimeX
+    {
+        if ( isClosed() )
+            throw Raise.mPortClosed();
+
+        return _parser != null && _parser.hasBufferedInput();
     }
 
     /**

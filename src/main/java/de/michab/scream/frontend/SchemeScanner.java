@@ -1,7 +1,7 @@
 /*
  * Scream @ https://github.com/urschleim/scream
  *
- * Copyright © 1998-2022 Michael G. Binz
+ * Copyright © 1998-2026 Michael G. Binz
  */
 package de.michab.scream.frontend;
 
@@ -31,6 +31,17 @@ class SchemeScanner
     public SchemeScanner( Reader source, String filename, SchemeParser parser )
     {
         _scanner = new SchemeScanner7( source, filename, parser );
+    }
+
+    /**
+     * Checks if buffered input is available, ignoring whitespace.  Does not
+     * block.
+     *
+     * @return {@code true} if the scanner has unscanned input.
+     */
+    public boolean hasBufferedInput()
+    {
+        return _scanner != null && _scanner.hasBufferedInput();
     }
 
     /**

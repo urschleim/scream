@@ -151,6 +151,60 @@ public class R7rs_6_13_2_Input_Test extends ScreamBaseTest
     }
 
     @Test
+    public void char_readyQ_after_read() throws Exception
+    {
+        var t = makeTester();
+
+        t.execute(
+                "(define port (open-input-string \"(+ 1 2) (+ 3 4)\"))" );
+        t.expectFco(
+                "(read port)",
+                "(+ 1 2)" );
+        t.expectFco(
+                "(char-ready? port)",
+                bTrue );
+        t.expectFco(
+                "(read port)",
+                "(+ 3 4)" );
+        // At EOF char-ready? is #t, see r7rs.p58.
+        t.expectFco(
+                "(char-ready? port)",
+                bTrue );
+        t.expectFco(
+                "(eof-object? (read port))",
+                bTrue );
+        t.execute(
+                "(close-input-port port)" );
+    }
+
+    @Test
+    public void datumPending() throws Exception
+    {
+        var t = makeTester();
+
+        t.execute(
+                "(define port (open-input-string \"(+ 1 2) (+ 3 4)\\n\"))" );
+        t.expectFco(
+                "(scream:datum-pending? port)",
+                bFalse );
+        t.expectFco(
+                "(read port)",
+                "(+ 1 2)" );
+        t.expectFco(
+                "(scream:datum-pending? port)",
+                bTrue );
+        t.expectFco(
+                "(read port)",
+                "(+ 3 4)" );
+        // The trailing newline is not a datum.
+        t.expectFco(
+                "(scream:datum-pending? port)",
+                bFalse );
+        t.execute(
+                "(close-input-port port)" );
+    }
+
+    @Test
     public void read_string() throws Exception
     {
         var t = makeTester();

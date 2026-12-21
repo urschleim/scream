@@ -205,6 +205,32 @@ public class Scream_Extensions_Test extends ScreamBaseTest
     }
 
     @Test
+    public void repl_s_scream$repl_prompt()
+            throws Exception
+    {
+        var t = makeTester();
+
+        t.execute( "(define in (open-input-string \"(+ 1 2) (+ 3 4)\\n\"))" );
+        t.execute( "(define out (open-output-string))" );
+        t.execute( "(scream:repl in out \"test-engine\")" );
+
+        var output = ((SchemeString)t.execute(
+                "(get-output-string out)" )).getValue();
+
+        t.execute( "(close-port in)" );
+        t.execute( "(close-port out)" );
+
+        // One prompt initially, none between the two expressions, and one
+        // after the results, before EOF is detected.
+        assertEquals( 2, output.split( "scream> ", -1 ).length - 1, output );
+        assertTrue( output.contains( "=> 3\n" ), output );
+        assertTrue( output.contains( "=> 7\n" ), output );
+        assertTrue(
+                output.indexOf( "=> 7" ) < output.lastIndexOf( "scream> " ),
+                output );
+    }
+
+    @Test
     public void repl_s_scream$repl_eof()
             throws Exception
     {
