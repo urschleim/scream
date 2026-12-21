@@ -289,20 +289,6 @@ public final class ScreamEvaluator implements ScriptEngine
     public static final ThreadLocal<Trampoline<EvalCtx>> CONT =
             new ThreadLocal<>();
 
-    public static Trampoline<EvalCtx> getTrampoline()
-    {
-        return CONT.get();
-    }
-
-    // public static long thunkCount()
-    // {
-    //     var trampoline = CONT.get();
-
-    //     return trampoline != null ?
-    //         trampoline.thunkCount() :
-    //         0;
-    // }
-
     private EvalCtx evalImpl(
             EvalCtx ctx,
             SupplierX<FirstClassObject,RuntimeX> spl )

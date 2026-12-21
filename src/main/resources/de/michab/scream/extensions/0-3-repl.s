@@ -51,9 +51,9 @@
         (thunk-count-start (scream:thunk-count))
         (ignored (safe-eval input-string))
         (thunk-count-end (scream:thunk-count))
-        (close-port input-string)
       )
 
+      (close-port input-string)
       (- thunk-count-end thunk-count-start)
     )
   )
@@ -65,7 +65,7 @@
 
     (let ((sexpr (safe-read)))
     ; This is not working.
-    ; (display (char-ready? inport))(newline)
+    ; (display (char-ready? inport))(newline outport)
       (cond
         ; Exit on EOF (Ctrl+D in terminal).
         ((eof-object? sexpr)
@@ -94,7 +94,7 @@
             (display end-thunk-count outport)
             (display " \n" outport)
             ((if (error-object? result) print-error print-result) result)
-            (newline)
+            (newline outport)
           )
           (loop)
         )
@@ -102,9 +102,9 @@
     )
   )
 
-  (display "Welcome to ")
-  (display engine-name)
-  (newline)
+  (display "Welcome to " outport)
+  (display engine-name outport)
+  (newline outport)
 
   ; Let the games begin ...
   (loop)
