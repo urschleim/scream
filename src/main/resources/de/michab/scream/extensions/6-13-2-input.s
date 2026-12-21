@@ -73,6 +73,14 @@
   ) ; let
 )
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; scream:datum-pending? procedure
+;;
+;; #t if a further datum is already buffered and read can therefore not block.
+;; Trailing whitespace is ignored.
+(define (scream:datum-pending? . port)
+  (scream:exec:textual:input "datumPending" port))
+
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; r7rs 6.13.2 Input p57

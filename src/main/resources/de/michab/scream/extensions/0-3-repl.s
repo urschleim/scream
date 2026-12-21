@@ -60,12 +60,15 @@
 
   (define (loop)
 
-    (display "scream> " outport)
-    (flush-output-port outport)
+    ; Only prompt if the next read can block.
+    (if (not (scream:datum-pending? inport))
+      (begin
+        (display "scream> " outport)
+        (flush-output-port outport)
+      )
+    )
 
     (let ((sexpr (safe-read)))
-    ; This is not working.
-    ; (display (char-ready? inport))(newline outport)
       (cond
         ; Exit on EOF (Ctrl+D in terminal).
         ((eof-object? sexpr)

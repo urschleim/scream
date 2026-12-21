@@ -67,6 +67,20 @@ private final String _filename;
 
 private final SchemeParser _parser;
 
+/**
+ * Checks if the scanner buffer holds input that was read from the
+ * underlying reader but not yet scanned, ignoring whitespace.  Never
+ * reads from the underlying reader and therefore never blocks.
+ */
+public boolean hasBufferedInput()
+{
+  for ( int i = zzMarkedPos ; i < zzEndRead ; i++ )
+    if ( ! Character.isWhitespace( zzBuffer[i] ) )
+      return true;
+
+  return false;
+}
+
 private SourcePosition sourcePosition()
 {
     return new SourcePosition( 

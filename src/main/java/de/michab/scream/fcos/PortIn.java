@@ -108,6 +108,24 @@ public class PortIn
     }
 
     /**
+     * Checks whether a further datum can be read without blocking, based on
+     * input that is already buffered by the parser.  Unlike
+     * {@link #charReady()} this ignores trailing whitespace.  Used by the
+     * repl to decide whether a prompt is needed.
+     *
+     * @return {@code True} if buffered input contains a further datum.
+     * @throws RuntimeX In case the port is closed.
+     */
+    public boolean datumPending()
+            throws RuntimeX
+    {
+        if ( isClosed() )
+            throw Raise.mPortClosed();
+
+        return _parser != null && _parser.hasBufferedInput();
+    }
+
+    /**
      * Checks whether a character is ready to be read from this port without
      * blocking.
      *

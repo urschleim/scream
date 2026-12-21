@@ -34,6 +34,17 @@ class SchemeScanner
     }
 
     /**
+     * Checks if buffered input is available, ignoring whitespace.  Does not
+     * block.
+     *
+     * @return {@code true} if the scanner has unscanned input.
+     */
+    public boolean hasBufferedInput()
+    {
+        return _scanner != null && _scanner.hasBufferedInput();
+    }
+
+    /**
      * Get the next token from the input stream.
      */
     public Token getNextToken()

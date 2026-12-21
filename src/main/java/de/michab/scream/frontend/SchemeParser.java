@@ -101,6 +101,21 @@ public class SchemeParser
     }
 
     /**
+     * Checks if input is buffered that was not yet parsed, ignoring
+     * whitespace.  Does not block.
+     *
+     * @return {@code true} if a following {@code getExpression()} can
+     * start without reading from the underlying reader.
+     */
+    public boolean hasBufferedInput()
+    {
+        if ( _peeked != null && _peeked.getType() != Tk.Eof )
+            return true;
+
+        return _scanner.hasBufferedInput();
+    }
+
+    /**
      * Get the next token.
      *
      * @return The next token read, null on EOF.
