@@ -6,6 +6,7 @@
 package de.michab.scream.ui;
 
 import java.awt.Font;
+import java.awt.Toolkit;
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
 import java.io.Writer;
@@ -276,6 +277,8 @@ public class ScreamUi extends SingleFrameApplication
     {
         _textArea.setText( compositionText.get() );
         _textArea.setCaretPosition( compositionCaretPosition.get() );
+        // Restoring the previous session should not be the first undoable edit.
+        CompositionHistory.install( _textArea, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() );
 
         var COMMIT_ACTION = "commit";
 
